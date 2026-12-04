@@ -42,6 +42,11 @@ while read -r pkg; do
     echo "  $pkg"
     rm -rf "${AUR_BUILD:?}/$pkg"
     sudo -u "$BUILD_USER" git clone -q "https://aur.archlinux.org/$pkg.git" "$AUR_BUILD/$pkg"
+    # Signed sources (e.g. Mullvad): fetch the keys the PKGBUILD trusts, keep the signature check on
+    for key in $(awk -F' = ' '$1 ~ /validpgpkeys/ { print $2 }' "$AUR_BUILD/$pkg/.SRCINFO"); do
+        sudo -u "$BUILD_USER" gpg --batch --keyserver hkps://keyserver.ubuntu.com --recv-keys "$key" ||
+            sudo -u "$BUILD_USER" gpg --batch --keyserver hkps://keys.openpgp.org --recv-keys "$key"
+    done
     (cd "$AUR_BUILD/$pkg" && sudo -u "$BUILD_USER" makepkg -s --noconfirm --needed -f)
     cp "$AUR_BUILD/$pkg"/*.pkg.tar.zst "$AUR_REPO/"
 done < "$REPO_DIR/aur/packages.txt"

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Fortnite (GeForce NOW)
+Comment=Play Fortnite via NVIDIA GeForce NOW (free tier available)
+Icon=applications-games
+Exec=firefox --new-window https://play.geforcenow.com
+Categories=Game;

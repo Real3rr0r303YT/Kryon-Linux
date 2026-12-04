@@ -22,7 +22,61 @@ The reference machine is an **AMD Ryzen 5 220 with Radeon 740M graphics**
 - **AMD out of the box**: `amd-ucode`, Mesa, RADV Vulkan, VA-API, `power-profiles-daemon`
 - **Wi-Fi & Bluetooth**: NetworkManager, Realtek `rtw89` firmware, BlueZ + Blueman
 - **Audio**: PipeWire + WirePlumber, started per session by `kryon-pipewire-launcher`
-- **Gaming**: Flatpak, gamemode, MangoHud, Vulkan tools
+- **Gaming**: `linux-zen` kernel (default boot entry), SteamOS-style sysctl tweaks,
+  Flatpak, gamemode, MangoHud, Vulkan tools
+- **Dual boot** with Windows, macOS (Hackintosh/OpenCore) or another Linux, with an
+  automatic check before the installer starts
+- **Minecraft-style GRUB menu** (the block theme from Gentoo-rice)
+
+## Dual boot
+
+When the live session starts, **`kryon-dualboot-check`** scans all disks and
+shows what it found before Calamares opens:
+
+- **Windows**: NTFS partitions, the Windows Boot Manager, how far Windows can be
+  shrunk, and blockers: **BitLocker** (must be turned off or suspended) and
+  **Fast Startup / hibernation** (must be turned off, or Linux cannot safely resize NTFS)
+- **macOS**: APFS/HFS+ partitions and **OpenCore** on the EFI partition. Linux
+  cannot shrink APFS, so the check tells you to create free space in Disk Utility first.
+- **Other Linux** systems (via `os-prober`) and the largest free space on each disk
+- Whether the stick was booted in UEFI or BIOS mode
+
+The result says which Calamares option to use:
+
+| Situation | Calamares option |
+|-----------|------------------|
+| Windows with enough room to shrink | **Install alongside** (preselected), then drag the slider |
+| Free (unallocated) space next to Windows or macOS | **Replace a partition** → click the free space |
+| No other system | **Erase disk** |
+
+Calamares reuses the existing EFI partition, including Windows' small 100 MiB one.
+GRUB lists all systems at every start: Windows through `os-prober`, and macOS
+through a **macOS (OpenCore)** entry that Kryon adds itself (`/etc/grub.d/35_kryon_opencore`).
+Run the check again at any time with `sudo kryon-dualboot-check`.
+
+Windows keeps the hardware clock in local time. To stop the clock from jumping
+between the two systems, run this once in an admin terminal in Windows:
+
+```
+reg add HKLM\SYSTEM\CurrentControlSet\Control\TimeZoneInformation /v RealTimeIsUniversal /t REG_DWORD /d 1 /f
+```
+
+## Gaming and Fortnite
+
+Kryon boots the **`linux-zen`** kernel by default. It is tuned for desktop
+responsiveness and gaming. The regular `linux` kernel stays installed as a
+fallback in the GRUB menu. `/etc/sysctl.d/80-kryon-gaming.conf` applies the same
+tweaks as SteamOS and CachyOS (`vm.max_map_count`, no split-lock penalty).
+
+**Fortnite does not run natively on Linux, on any distribution and with any
+kernel.** Epic blocks its Easy Anti-Cheat on Linux and Proton. The CachyOS kernel
+does not change that. Kryon therefore ships two cloud-gaming launchers in the app menu:
+
+- **Fortnite (Xbox Cloud Gaming)**: free with a Microsoft account
+- **Fortnite (GeForce NOW)**: NVIDIA's free tier works
+
+Steam (Flatpak, Proton-GE), Heroic-style launchers and most other anti-cheat
+games that allow Proton work normally.
 
 ## Security
 
@@ -96,7 +150,8 @@ What `build.sh` does:
 3. Merges the Artix `common` profile with the Kryon profile in [`profile/`](profile/).
 4. Clones Gentoo-rice, adapts the Gentoo/OpenRC parts and puts it into `/etc/skel`.
    The SDDM themes go to `/usr/share/sddm/themes`.
-5. Runs `buildiso -p kryon -i runit`.
+5. Installs the Minecraft block GRUB theme from the rice (also used for the live menu).
+6. Runs `buildiso -p kryon -i runit`.
 
 | Variable    | Default                                           | Meaning                 |
 |-------------|---------------------------------------------------|-------------------------|
@@ -136,8 +191,10 @@ profile/
     etc/kryon/firewall.nft         firewall rules
     etc/sysctl.d/, etc/modprobe.d/ hardening
     usr/local/bin/kryon-session    Hyprland session + first-login rice setup
+    usr/local/bin/kryon-dualboot-check  dual boot detection (Windows/macOS/Linux)
+    etc/grub.d/35_kryon_opencore   GRUB entry for macOS via OpenCore
   live-overlay/                Live-only files (autologin, sudo)
-  calamares/                   Installer branding and module settings
+  calamares/                   Installer branding, partition (dual boot) settings
 ```
 
 ## License

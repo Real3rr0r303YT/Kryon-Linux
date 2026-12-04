@@ -97,6 +97,15 @@ rootfs:
     - flatpak
     - gamemode
     - mangohud
+    # Gaming kernel (default boot entry) – the normal "linux" kernel stays as fallback
+    - linux-zen
+    - linux-zen-headers
+    # Dual boot
+    - yad
+    - parted
+    - exfatprogs
+    - ntfs-3g
+    - os-prober
     # Security
     - apparmor
     - nftables

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Fortnite (Xbox Cloud Gaming)
+Comment=Play Fortnite in the browser via Xbox Cloud Gaming (free, Microsoft account)
+Icon=applications-games
+Exec=firefox --new-window https://www.xbox.com/play
+Categories=Game;

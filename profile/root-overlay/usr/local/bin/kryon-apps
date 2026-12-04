@@ -1,0 +1,63 @@
+#!/bin/bash
+# Kryon Linux – install the arch-rice apps that need the internet (Flatpaks + setup).
+#   kryon-apps          install everything (asks for the sudo password once)
+#   kryon-apps --ask    first login: ask first (yad), then open a terminal and install
+# Native packages (ClamAV, KDE Connect, Mullvad VPN, gamemode, MangoHud …) are already on the ISO.
+RICE="$HOME/.local/share/arch-rice"
+STATE="$HOME/.local/state/kryon"
+mkdir -p "$STATE"
+
+if [[ ${1:-} == --ask ]]; then
+    [[ -f /etc/artools/live.conf ]] && exit 0          # not on the live medium
+    [[ -f $STATE/apps-offered ]] && exit 0
+    : > "$STATE/apps-offered"
+    if command -v yad >/dev/null; then
+        yad --title="Kryon Linux – Apps" --center --width=520 --image=system-software-install \
+            --text="<b>Install the Kryon apps now?</b>\n\nSteam + Proton-GE, ProtonUp-Qt, Bottles, Spotify + Spicetify,\nMinecraft, CurseForge, Sober (Roblox), Bazaar app store, OBS Studio,\nProton Pass/Mail/Calendar, Tor Browser, Signal, Mullvad VPN,\nKDE Connect and the ClamAV virus guard.\n\nNeeds an internet connection (about 3–6 GB). You can run it later with: <tt>kryon-apps</tt>" \
+            --button="Install now!system-software-install:0" --button="Later!window-close:1" || exit 0
+    fi
+    exec kitty --class rice-float --title "Kryon apps" --hold kryon-apps
+fi
+
+export PATH="$HOME/.local/bin:$PATH"
+fail=()
+echo "Kryon Linux – installing the apps (sudo password needed once)"
+sudo -v || exit 1
+
+if ! ping -c1 -W3 dl.flathub.org >/dev/null 2>&1 && ! curl -fsI https://dl.flathub.org >/dev/null 2>&1; then
+    echo "No internet connection – connect first (Waybar network icon or nmtui), then run: kryon-apps"
+    exit 1
+fi
+
+# Steam, Proton-GE, ProtonUp-Qt, Bottles (same as arch-rice install.sh)
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+# shellcheck source=/dev/null
+. "$RICE/scripts/links.sh"
+for app in com.valvesoftware.Steam "${PROTON_FLATPAKS[@]}"; do
+    flatpak install --user -y --noninteractive flathub "$app" || fail+=("$app")
+done
+RT=$(flatpak info --user com.valvesoftware.Steam 2>/dev/null | awk -F/ '/Runtime:/{print $NF}')
+if [[ -n $RT ]]; then
+    flatpak install --user -y --noninteractive flathub "org.freedesktop.Platform.VulkanLayer.MangoHud//$RT" || true
+    flatpak override --user --filesystem=xdg-config/MangoHud:ro --talk-name=com.feralinteractive.GameMode com.valvesoftware.Steam
+fi
+if flatpak info --user com.usebottles.bottles >/dev/null 2>&1; then
+    xdg-mime default com.usebottles.bottles.desktop application/x-ms-dos-executable application/x-msdownload \
+        application/vnd.microsoft.portable-executable application/x-msi
+    flatpak override --user --filesystem=home --filesystem=/run/media com.usebottles.bottles
+fi
+for g in gamemode i2c; do getent group "$g" >/dev/null && sudo gpasswd -a "$USER" "$g" >/dev/null; done
+
+# Spotify + Spicetify, Minecraft, CurseForge, Sober, Proton apps, Tor, Signal, OBS, Mullvad, KDE Connect
+"$RICE/scripts/apps.sh" || fail+=("apps.sh")
+# ClamAV signatures, freshclam + clamd services, real-time guard
+"$RICE/scripts/antivirus.sh" setup || fail+=("antivirus.sh setup")
+
+echo
+if ((${#fail[@]})); then
+    echo "Done with problems: ${fail[*]}"
+    echo "Run again at any time: kryon-apps"
+else
+    echo "All apps installed. Log out and back in once so the new groups apply."
+fi
+notify-send -a Kryon "Apps installed" "Steam: Super+G · App menu: Super+Space" 2>/dev/null || true

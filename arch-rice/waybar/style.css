@@ -1,0 +1,74 @@
+/* Arch-rice – Waybar-Inseln, Farben aus dem Wallpaper */
+@import "colors.css";
+
+* {
+    font-family: "JetBrains Mono", "Symbols Nerd Font", "JetBrainsMono Nerd Font", "Font Awesome 7 Free", "Font Awesome 6 Free", monospace;
+    font-size: 12px;
+    font-weight: 600;
+    border: none;
+    border-radius: 0;
+    min-height: 0;
+}
+
+window#waybar { background: transparent; color: @fg; }
+
+tooltip { background: alpha(@bg, 0.92); border: 2px solid @accent; border-radius: 10px; }
+tooltip label { color: @fg; padding: 2px 4px; }
+
+/* Inseln */
+.modules-left, .modules-center, .modules-right {
+    background: alpha(@bg, 0.72);
+    border: 2px solid alpha(@accent, 0.55);
+    border-radius: 14px;
+    padding: 0 6px;
+}
+.modules-left  { margin-right: 8px; }
+.modules-right { margin-left: 8px; }
+
+/* Media */
+#custom-music { padding: 0 8px 0 10px; color: @accent2; }
+#custom-prev, #custom-play, #custom-next { padding: 0 7px; color: @accent; }
+#custom-play { color: @fg; }
+#custom-prev:hover, #custom-play:hover, #custom-next:hover { color: @accent2; }
+#mpris { padding: 0 8px 0 4px; color: @fg; }
+#mpris.paused { color: alpha(@fg, 0.55); }
+
+/* Workspaces als Pills */
+#workspaces { padding: 0 4px; }
+#workspaces button {
+    min-width: 10px;
+    min-height: 10px;
+    margin: 11px 3px;
+    padding: 0;
+    border-radius: 999px;
+    background: alpha(@fg, 0.28);
+    color: transparent;
+    transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#workspaces button.empty { background: alpha(@fg, 0.14); }
+#workspaces button:hover { background: alpha(@accent, 0.6); box-shadow: none; }
+#workspaces button.active { min-width: 30px; background: @accent; }
+#workspaces button.urgent { background: @c1; }
+
+/* Rechts */
+#cpu, #memory, #custom-brightness, #pulseaudio, #network, #bluetooth, #battery, #clock, #custom-awake, #custom-gaming, #custom-theme, #custom-power {
+    padding: 0 8px;
+    color: @fg;
+}
+#cpu { color: @c2; }
+#memory { color: @c3; }
+#pulseaudio { color: @accent; }
+#custom-brightness { color: @c3; }
+#custom-brightness.off { color: alpha(@fg, 0.4); }
+#network { color: @accent2; }
+#pulseaudio.muted, #network.disconnected { color: alpha(@fg, 0.4); }
+#battery.warning:not(.charging) { color: @c3; }
+#battery.critical:not(.charging) { color: @c1; }
+#clock { font-weight: 800; }
+#custom-awake.off { color: @fg; opacity: 0.45; }
+#custom-awake.on { color: @c3; }
+#custom-gaming.off { color: @fg; opacity: 0.45; }
+#custom-gaming.on { color: @c2; }
+#custom-theme { color: @accent2; }
+#custom-theme:hover { color: @accent; }
+#custom-power { color: @c1; padding-right: 10px; }

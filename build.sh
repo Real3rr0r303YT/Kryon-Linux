@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# Kryon Linux ISO build: Artix (runit) + Hyprland (Gentoo-rice) + Calamares.
+# Run as root inside an x86_64 Artix Linux system (bare metal, VM or WSL 2).
+set -euo pipefail
+
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+OUT_DIR="${OUT_DIR:-$REPO_DIR/out}"
+RICE_REPO="${RICE_REPO:-https://github.com/Real3rr0r303YT/Gentoo-rice.git}"
+RICE_REF="${RICE_REF:-main}"
+WORKSPACE="/root/artools-workspace"
+PROFILES="$WORKSPACE/iso-profiles"
+PROFILE="$PROFILES/kryon"
+AUR_REPO="/var/lib/kryon/repo"
+AUR_BUILD="/var/lib/kryon/aur"
+BUILD_USER="kryonbuild"
+
+msg() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
+die() { printf '\033[1;31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
+
+[[ $EUID -eq 0 ]] || die "Run as root: sudo $0"
+[[ -f /etc/artix-release ]] || grep -qi artix /etc/os-release || die "This must run on Artix Linux."
+
+# ---------------------------------------------------------------------------
+msg "Installing build tools"
+if [[ ! -d /etc/pacman.d/gnupg ]]; then
+    pacman-key --init
+    pacman-key --populate artix
+fi
+pacman -Syu --needed --noconfirm base-devel git artools-iso iso-profiles go-yq imagemagick sudo
+
+# ---------------------------------------------------------------------------
+msg "Building AUR packages into a local repository"
+id "$BUILD_USER" &>/dev/null || useradd -m "$BUILD_USER"
+echo "$BUILD_USER ALL=(ALL) NOPASSWD: /usr/bin/pacman" > /etc/sudoers.d/90-kryonbuild
+chmod 440 /etc/sudoers.d/90-kryonbuild
+mkdir -p "$AUR_REPO" "$AUR_BUILD"
+chown "$BUILD_USER:" "$AUR_BUILD"
+while read -r pkg; do
+    [[ -z $pkg || $pkg == \#* ]] && continue
+    if compgen -G "$AUR_REPO/$pkg-[0-9]*.pkg.tar.*" >/dev/null; then
+        echo "  $pkg: already built"; continue
+    fi
+    echo "  $pkg"
+    rm -rf "${AUR_BUILD:?}/$pkg"
+    sudo -u "$BUILD_USER" git clone -q "https://aur.archlinux.org/$pkg.git" "$AUR_BUILD/$pkg"
+    (cd "$AUR_BUILD/$pkg" && sudo -u "$BUILD_USER" makepkg -s --noconfirm --needed -f)
+    cp "$AUR_BUILD/$pkg"/*.pkg.tar.zst "$AUR_REPO/"
+done < "$REPO_DIR/aur/packages.txt"
+rm -f "$AUR_REPO"/kryon.db* "$AUR_REPO"/kryon.files*
+repo-add -q "$AUR_REPO/kryon.db.tar.gz" "$AUR_REPO"/*.pkg.tar.zst
+
+# pacman config for buildiso: Artix repos + local [kryon] repo
+mkdir -p /root/.config/artools/pacman.conf.d
+sed "/^\[system\]/i [kryon]\nSigLevel = Optional TrustAll\nServer = file://$AUR_REPO\n" \
+    /usr/share/artools/pacman.conf.d/iso-x86_64.conf > /root/.config/artools/pacman.conf.d/iso-x86_64.conf
+
+# ---------------------------------------------------------------------------
+msg "Assembling the kryon profile"
+mkdir -p "$WORKSPACE"
+rm -rf "$PROFILES"
+cp -rL /usr/share/artools/iso-profiles "$PROFILES" 2>/dev/null ||
+    git clone -q --depth 1 https://gitea.artixlinux.org/artix/iso-profiles.git "$PROFILES"
+COMMON="$PROFILES/common"
+mkdir -p "$PROFILE/root-overlay" "$PROFILE/live-overlay"
+cp "$REPO_DIR/profile/profile.yaml" "$PROFILE/profile.yaml"
+
+# Copy our overlays with clean Linux permissions (the repo may live on a Windows drive)
+KRYON_SRC="$WORKSPACE/kryon-src"
+rm -rf "$KRYON_SRC"; mkdir -p "$KRYON_SRC"
+cp -r "$REPO_DIR/profile/root-overlay" "$REPO_DIR/profile/live-overlay" "$KRYON_SRC/"
+find "$KRYON_SRC" -type d -exec chmod 755 {} +
+find "$KRYON_SRC" -type f -exec chmod 644 {} +
+chmod 755 "$KRYON_SRC"/root-overlay/usr/local/bin/* "$KRYON_SRC"/root-overlay/etc/runit/sv/*/run
+chmod 750 "$KRYON_SRC"/live-overlay/etc/sudoers.d
+chmod 440 "$KRYON_SRC"/live-overlay/etc/sudoers.d/*
+
+# root overlay = Artix common + Kryon (installed system and live system)
+cp -rL "$COMMON/root-overlay/." "$PROFILE/root-overlay/"
+cp -r "$KRYON_SRC/root-overlay/." "$PROFILE/root-overlay/"
+
+# live overlay = Artix common live files + Kryon live files + Calamares
+cp -rL "$COMMON/live-overlay/." "$PROFILE/live-overlay/"
+cp -r "$KRYON_SRC/live-overlay/." "$PROFILE/live-overlay/"
+CAL="$PROFILE/live-overlay/etc/calamares-offline"
+[[ -d $CAL ]] || { rm -f "$CAL"; cp -rL "$COMMON/conf/calamares-offline" "$CAL"; }
+cp "$REPO_DIR/profile/calamares/modules/"*.conf "$CAL/modules/"
+sed -i 's/^branding:.*/branding: kryon/' "$CAL/settings.conf"
+sed -i 's/^efiBootloaderId:.*/efiBootloaderId: "Kryon"/' "$CAL/modules/bootloader.conf"
+BRAND="$PROFILE/live-overlay/usr/share/calamares/branding/kryon"
+mkdir -p "$BRAND"
+cp "$REPO_DIR/profile/calamares/branding/kryon/"{branding.desc,show.qml} "$BRAND/"
+magick -background none "$REPO_DIR/profile/calamares/branding/kryon/logo.svg" -resize 256x256 "$BRAND/logo.png" ||
+    magick -size 256x256 xc:none -fill '#3b82f6' -draw 'circle 128,128 128,16' "$BRAND/logo.png"
+
+# ---------------------------------------------------------------------------
+msg "Adding Gentoo-rice ($RICE_REPO @ $RICE_REF)"
+RICE_SRC="$WORKSPACE/gentoo-rice"
+rm -rf "$RICE_SRC"
+git clone -q --depth 1 --branch "$RICE_REF" "$RICE_REPO" "$RICE_SRC"
+SKEL="$PROFILE/root-overlay/etc/skel"
+RICE_DST="$SKEL/.local/share/gentoo-rice"
+mkdir -p "$RICE_DST"
+(cd "$RICE_SRC" && tar --exclude=.git --exclude=.github --exclude=screenshots -cf - .) | tar -xf - -C "$RICE_DST"
+
+# Gentoo/OpenRC specifics -> Artix/runit
+for f in "$RICE_DST/hypr/hyprland.conf" "$RICE_DST/hypr/hyprland.lua"; do
+    [[ -f $f ]] || continue
+    sed -i -e 's/gentoo-pipewire-launcher/kryon-pipewire-launcher/g' \
+           -e 's/firefox-bin/firefox/g' "$f"
+done
+sed -i 's/"gentoo_small"/"artix_small"/; s/"gentoo"/"artix"/' "$RICE_DST/fastfetch/config.jsonc" || true
+
+# SDDM themes from the rice (+ the background the theme expects)
+mkdir -p "$PROFILE/root-overlay/usr/share/sddm/themes" "$PROFILE/root-overlay/var/lib/gentoo-rice/sddm"
+cp -r "$RICE_SRC"/sddm/* "$PROFILE/root-overlay/usr/share/sddm/themes/"
+cp "$RICE_SRC/wallpapers/lofi-night.jpg" "$PROFILE/root-overlay/var/lib/gentoo-rice/sddm/background.jpg"
+magick "$RICE_SRC/wallpapers/lofi-dusk.jpg" -resize 900x450^ -gravity center -extent 900x450 "$BRAND/welcome.png"
+
+# Firefox policies/userChrome are applied by the rice's own scripts later; ship policies system-wide
+mkdir -p "$PROFILE/root-overlay/usr/lib/firefox/distribution"
+cp "$RICE_SRC/firefox/policies.json" "$PROFILE/root-overlay/usr/lib/firefox/distribution/" 2>/dev/null || true
+
+# ---------------------------------------------------------------------------
+msg "Building the ISO with buildiso (runit)"
+buildiso -p kryon -i runit
+
+mkdir -p "$OUT_DIR"
+iso=$(ls -t "$WORKSPACE"/iso/kryon/*.iso | head -n1)
+name="kryon-linux-runit-$(date +%Y.%m.%d)-x86_64.iso"
+cp "$iso" "$OUT_DIR/$name"
+(cd "$OUT_DIR" && sha256sum "$name" > "$name.sha256")
+msg "Done: $OUT_DIR/$name"

@@ -1,0 +1,26 @@
+#!/usr/sbin/nft -f
+# Kryon Linux firewall: drop unsolicited inbound traffic, allow all outbound.
+# Edit and apply with:  sudo sv restart kryon-firewall
+flush ruleset
+
+table inet kryon {
+    chain input {
+        type filter hook input priority filter; policy drop;
+        ct state invalid drop
+        ct state { established, related } accept
+        iif "lo" accept
+        meta l4proto ipv6-icmp accept
+        icmp type { echo-reply, destination-unreachable, time-exceeded, parameter-problem } accept
+        udp sport 67 udp dport 68 accept comment "DHCPv4 client"
+        udp sport 547 udp dport 546 accept comment "DHCPv6 client"
+        # KDE Connect / phone integration, uncomment if needed:
+        # tcp dport 1714-1764 accept
+        # udp dport 1714-1764 accept
+    }
+    chain forward {
+        type filter hook forward priority filter; policy drop;
+    }
+    chain output {
+        type filter hook output priority filter; policy accept;
+    }
+}

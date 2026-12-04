@@ -1,0 +1,35 @@
+---
+componentName: kryon
+
+welcomeStyleCalamares: true
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 900px,600px
+windowPlacement: center
+
+strings:
+    productName:         Kryon Linux
+    shortProductName:    Kryon
+    version:             rolling
+    shortVersion:        rolling
+    versionedName:       Kryon Linux
+    shortVersionedName:  Kryon
+    bootloaderEntryName: Kryon
+    productUrl:          https://github.com/Real3rr0r303YT/Kryon-Linux
+    supportUrl:          https://github.com/Real3rr0r303YT/Kryon-Linux/issues
+    knownIssuesUrl:      https://github.com/Real3rr0r303YT/Kryon-Linux/issues
+    releaseNotesUrl:     https://github.com/Real3rr0r303YT/Kryon-Linux/releases
+
+images:
+    productLogo:         "logo.png"
+    productIcon:         "logo.png"
+    productWelcome:      "welcome.png"
+
+slideshow:               "show.qml"
+slideshowAPI:            2
+
+style:
+   SidebarBackground:        "#0b1220"
+   SidebarText:              "#e6edf7"
+   SidebarTextCurrent:       "#ffffff"
+   SidebarBackgroundCurrent: "#3b82f6"

@@ -1,0 +1,60 @@
+#!/bin/bash
+# Kryon Linux – Hyprland session with the Gentoo-rice setup.
+# The first start does what Gentoo-rice's install.sh does for a new user.
+RICE="$HOME/.local/share/gentoo-rice"
+STAMP="$HOME/.local/state/kryon/first-run-done"
+
+if [ ! -f "$STAMP" ] && [ -d "$RICE" ]; then
+    mkdir -p "$HOME/.local/state/kryon" "$HOME/Pictures/wallpapers" "$HOME/.cache/wal"
+    # Same links as Gentoo-rice install.sh (scripts/links.sh)
+    # shellcheck source=/dev/null
+    . "$RICE/scripts/links.sh"
+    for e in "${LINKS[@]}"; do
+        src=${e%%|*} dst="$HOME/${e#*|}"
+        [ "$src" = . ] && continue
+        [ -e "$dst" ] || [ -L "$dst" ] && continue
+        mkdir -p "$(dirname "$dst")"; ln -s "$RICE/$src" "$dst"
+    done
+    for e in "${GENERATED_LINKS[@]}"; do
+        ln -sfn "$HOME/${e#*|}" "$RICE/${e%%|*}"
+    done
+    for e in "${CACHE_LINKS[@]}"; do
+        dst="$HOME/${e#*|}"; [ -e "$dst" ] && [ ! -L "$dst" ] && continue
+        mkdir -p "$(dirname "$dst")"; ln -sfn "$HOME/${e%%|*}" "$dst"
+    done
+    xdg-user-dirs-update >/dev/null 2>&1
+    for f in "$RICE"/wallpapers/*.jpg; do
+        [ -e "$HOME/Pictures/wallpapers/$(basename "$f")" ] || cp "$f" "$HOME/Pictures/wallpapers/"
+    done
+    "$RICE/scripts/hypr-version.sh"
+    "$RICE/scripts/wallpaper.sh" init >/dev/null 2>&1
+    gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita-dark' 2>/dev/null
+    gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Dark' 2>/dev/null
+    gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null
+    gsettings set org.gnome.desktop.interface font-name 'JetBrains Mono 10' 2>/dev/null
+    mkdir -p "$HOME/.config/btop"
+    [ -f "$HOME/.config/btop/btop.conf" ] ||
+        printf 'color_theme = "TTY"\ntheme_background = False\nrounded_corners = True\n' > "$HOME/.config/btop/btop.conf"
+    : > "$STAMP"
+fi
+
+# Live medium: open the Calamares installer once Hyprland is up
+if [ -f /etc/artools/live.conf ] && command -v calamares >/dev/null 2>&1; then
+    (
+        i=0
+        while [ $i -lt 60 ]; do
+            sock=$(ls -t "$XDG_RUNTIME_DIR"/wayland-? 2>/dev/null | head -n1)
+            [ -n "$sock" ] && break
+            sleep 1; i=$((i + 1))
+        done
+        sleep 4
+        [ -n "$sock" ] && WAYLAND_DISPLAY=$(basename "$sock") QT_QPA_PLATFORM=wayland sudo -E calamares
+    ) >/dev/null 2>&1 &
+fi
+
+if [ -z "$DBUS_SESSION_BUS_ADDRESS" ]; then
+    if command -v start-hyprland >/dev/null 2>&1; then exec dbus-run-session start-hyprland
+    else exec dbus-run-session Hyprland; fi
+fi
+if command -v start-hyprland >/dev/null 2>&1; then exec start-hyprland; fi
+exec Hyprland

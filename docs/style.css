@@ -126,3 +126,6 @@ footer p { margin: 4px 0; }
   .hero-shot img { transform: none; }
   .nav nav a:not(.btn) { display: none; }
 }
+
+.download { display: grid; gap: 22px; }
+.note { color: var(--muted); font-size: 0.95rem; margin: 0; }

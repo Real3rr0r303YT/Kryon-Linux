@@ -15,6 +15,7 @@
   <header class="nav">
     <a class="brand" href="#top"><img src="assets/logo.svg" alt="" width="32" height="32"> Kryon Linux</a>
     <nav>
+      <a href="#download">Download</a>
       <a href="#features">Features</a>
       <a href="#dualboot">Dual boot</a>
       <a href="#gaming">Gaming</a>
@@ -33,7 +34,7 @@
           arch-rice look, a graphical installer that checks whether dual boot is possible,
           and a gaming kernel out of the box.</p>
         <div class="actions">
-          <a class="btn" href="https://github.com/Real3rr0r303YT/Kryon-Linux#building-the-iso">Build the ISO</a>
+          <a class="btn" href="#download">Download ISO</a>
           <a class="btn btn-ghost" href="https://github.com/Real3rr0r303YT/Kryon-Linux">Source code</a>
           <a class="btn btn-coffee" href="https://buymeacoffee.com/3rr0r303YT">☕ Buy me a coffee</a>
         </div>
@@ -44,6 +45,46 @@
       <figure class="hero-shot">
         <img src="assets/desktop.png" alt="Kryon Linux desktop: Hyprland with Waybar islands">
       </figure>
+    </section>
+
+    <section id="download" class="section">
+      <h2>Download</h2>
+      <div class="download">
+        <div>
+          <p class="lead">Kryon Linux <b id="iso-version">runit · x86_64</b> · about 2.9 GB.
+            GitHub allows at most 2 GB per file, so the ISO comes in two parts. Download both, then join them.</p>
+          <div class="actions">
+            <a class="btn" href="https://github.com/Real3rr0r303YT/Kryon-Linux/releases/latest/download/kryon-linux-x86_64.iso.part1">Part 1</a>
+            <a class="btn" href="https://github.com/Real3rr0r303YT/Kryon-Linux/releases/latest/download/kryon-linux-x86_64.iso.part2">Part 2</a>
+            <a class="btn btn-ghost" href="https://github.com/Real3rr0r303YT/Kryon-Linux/releases/latest/download/kryon-linux-x86_64.iso.sha256">SHA-256</a>
+            <a class="btn btn-ghost" href="https://github.com/Real3rr0r303YT/Kryon-Linux/releases/latest">All releases</a>
+          </div>
+        </div>
+        <div class="grid two">
+          <article class="card">
+            <h3>Windows</h3>
+            <p>In the download folder, in Command Prompt (cmd):</p>
+            <pre><code>copy /b kryon-linux-x86_64.iso.part1 + kryon-linux-x86_64.iso.part2 kryon-linux-x86_64.iso
+certutil -hashfile kryon-linux-x86_64.iso SHA256</code></pre>
+            <p>Compare the hash with the SHA-256 file, then write the ISO with <a href="https://rufus.ie">Rufus</a> (DD mode).</p>
+          </article>
+          <article class="card">
+            <h3>Linux / macOS</h3>
+            <pre><code>cat kryon-linux-x86_64.iso.part1 kryon-linux-x86_64.iso.part2 > kryon-linux-x86_64.iso
+sha256sum -c kryon-linux-x86_64.iso.sha256</code></pre>
+            <p>Write it with <code>dd</code> or balenaEtcher. Turn off Secure Boot before booting the stick.</p>
+          </article>
+        </div>
+        <p class="note">Live user <code>kryon</code>, password <code>kryon</code>. The installer starts by itself after the dual boot check.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>From boot menu to installer</h2>
+      <div class="grid two">
+        <figure class="shot"><img src="assets/grub.png" alt="Minecraft-style GRUB menu with the KRYON title"></figure>
+        <figure class="shot"><img src="assets/installer.png" alt="Calamares installer for Kryon Linux"></figure>
+      </div>
     </section>
 
     <section id="features" class="section">

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kryon Linux – Arch-based · runit · Hyprland · Calamares</title>
+  <meta name="description" content="Kryon Linux is an Arch-based distribution with runit, Hyprland, the Calamares installer, dual boot detection and a gaming kernel.">
+  <meta property="og:title" content="Kryon Linux">
+  <meta property="og:description" content="Arch-based · runit · Hyprland · Calamares">
+  <meta property="og:image" content="assets/desktop.png">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" href="#top"><img src="assets/logo.svg" alt="" width="32" height="32"> Kryon Linux</a>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#dualboot">Dual boot</a>
+      <a href="#gaming">Gaming</a>
+      <a href="#security">Security</a>
+      <a href="#build">Build</a>
+      <a class="btn btn-small" href="https://github.com/Real3rr0r303YT/Kryon-Linux">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-text">
+        <p class="eyebrow">Arch-based · runit · Hyprland · Calamares</p>
+        <h1>Kryon <span>Linux</span></h1>
+        <p class="lead">A fast, secure Arch-based desktop without systemd. Hyprland with the
+          arch-rice look, a graphical installer that checks whether dual boot is possible,
+          and a gaming kernel out of the box.</p>
+        <div class="actions">
+          <a class="btn" href="https://github.com/Real3rr0r303YT/Kryon-Linux#building-the-iso">Build the ISO</a>
+          <a class="btn btn-ghost" href="https://github.com/Real3rr0r303YT/Kryon-Linux">Source code</a>
+          <a class="btn btn-coffee" href="https://buymeacoffee.com/3rr0r303YT">☕ Buy me a coffee</a>
+        </div>
+        <ul class="pills">
+          <li>Artix base</li><li>runit</li><li>linux-zen</li><li>AMD ready</li><li>GPLv3</li>
+        </ul>
+      </div>
+      <figure class="hero-shot">
+        <img src="assets/desktop.png" alt="Kryon Linux desktop: Hyprland with Waybar islands">
+      </figure>
+    </section>
+
+    <section id="features" class="section">
+      <h2>Everything ready after the first boot</h2>
+      <div class="grid">
+        <article class="card"><h3>runit, no systemd</h3><p>Artix repositories and <code>pacman</code>, rolling release. Services start fast and are easy to manage: <code>sv status</code>, <code>sv restart</code>.</p></article>
+        <article class="card"><h3>Hyprland + arch-rice</h3><p>Colors from your wallpaper (pywal16), Waybar islands, rofi, kitty, hyprlock, wallpaper picker and theme switcher.</p></article>
+        <article class="card"><h3>Calamares installer</h3><p>Partitioning, users, encryption and GRUB in a graphical wizard. It opens by itself in the live session.</p></article>
+        <article class="card"><h3>Same apps as the rice</h3><p>ClamAV guard, KDE Connect, Mullvad VPN and <code>paru</code> on the ISO. Steam, Spotify, Minecraft, OBS and more on the first login.</p></article>
+        <article class="card"><h3>AMD out of the box</h3><p>Mesa, RADV Vulkan, VA-API and power profiles. Tested on a Ryzen 5 220 with Radeon 740M and Realtek Wi-Fi 6.</p></article>
+        <article class="card"><h3>Minecraft-style GRUB</h3><p>A block theme with a pixel <b>KRYON</b> title lists every system at each start: Kryon, Windows and macOS.</p></article>
+      </div>
+    </section>
+
+    <section id="dualboot" class="section split">
+      <div>
+        <h2>Dual boot, checked before you install</h2>
+        <p><code>kryon-dualboot-check</code> scans every disk when the live session starts and tells you what will work:</p>
+        <ul class="checks">
+          <li><b>Windows</b>: how far it can be shrunk, and blockers like BitLocker and Fast Startup</li>
+          <li><b>macOS</b>: APFS/HFS+ partitions and OpenCore on the EFI partition</li>
+          <li><b>Other Linux</b> systems and the largest free space on each disk</li>
+          <li>UEFI or BIOS boot mode</li>
+        </ul>
+        <table>
+          <thead><tr><th>Situation</th><th>Calamares option</th></tr></thead>
+          <tbody>
+            <tr><td>Windows with room to shrink</td><td>Install alongside</td></tr>
+            <tr><td>Free space next to Windows or macOS</td><td>Replace a partition</td></tr>
+            <tr><td>No other system</td><td>Erase disk</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <figure class="shot"><img src="assets/dualboot-check.png" alt="Dual boot check dialog in the live session"></figure>
+    </section>
+
+    <section id="gaming" class="section">
+      <h2>Gaming</h2>
+      <div class="grid two">
+        <article class="card">
+          <h3>linux-zen by default</h3>
+          <p>The desktop-tuned <code>linux-zen</code> kernel boots first; the regular kernel stays as a fallback. SteamOS-style sysctl tweaks, gamemode, MangoHud and Flatpak with Steam + Proton-GE.</p>
+        </article>
+        <article class="card warn">
+          <h3>About Fortnite</h3>
+          <p>Fortnite does not run natively on any Linux distribution: Epic blocks Easy Anti-Cheat on Linux and Proton, and no kernel changes that. Kryon ships launchers for <b>Xbox Cloud Gaming</b> and <b>GeForce NOW</b> instead.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="security" class="section">
+      <h2>Secure by default</h2>
+      <div class="grid">
+        <article class="card"><h3>Firewall</h3><p>Own runit service <code>kryon-firewall</code> with nftables: inbound traffic is dropped unless it answers your own connections.</p></article>
+        <article class="card"><h3>AppArmor</h3><p>Enabled at boot; runit loads the profiles in its sysinit stage.</p></article>
+        <article class="card"><h3>Kernel hardening</h3><p><code>slab_nomerge</code>, <code>init_on_alloc=1</code>, randomized kernel stack, restricted pointers and dmesg, no unprivileged BPF.</p></article>
+        <article class="card"><h3>Privacy</h3><p>Random Wi-Fi scan MAC, stable per-network MAC, IPv6 privacy addresses, no core dumps.</p></article>
+      </div>
+    </section>
+
+    <section class="section split">
+      <figure class="shot"><img src="assets/login-blocks.jpg" alt="Block style SDDM login screen"></figure>
+      <div>
+        <h2>Login screens from the rice</h2>
+        <p>SDDM uses the arch-rice themes: the blue default, a block style and a macOS-like look. Switch with <code>~/.local/share/arch-rice/scripts/login-screen.sh --theme minecraft</code>.</p>
+        <img class="pixel" src="assets/grub-title.png" alt="KRYON pixel title from the GRUB theme" width="320" height="90">
+      </div>
+    </section>
+
+    <section id="build" class="section">
+      <h2>Build the ISO</h2>
+      <div class="grid two">
+        <article class="card">
+          <h3>On Windows (WSL 2)</h3>
+          <pre><code>wsl --install --no-distribution
+powershell -ExecutionPolicy Bypass -File .\build-windows.ps1</code></pre>
+          <p>Downloads the official Artix container image (SHA-256 verified), imports it into WSL and runs the build. No Docker needed.</p>
+        </article>
+        <article class="card">
+          <h3>On Artix Linux</h3>
+          <pre><code>git clone https://github.com/Real3rr0r303YT/Kryon-Linux
+cd Kryon-Linux
+sudo ./build.sh</code></pre>
+          <p>The ISO lands in <code>out/</code> with a <code>.sha256</code> file. Write it with Rufus (DD mode), balenaEtcher or <code>dd</code>.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section support">
+      <h2>Support Kryon Linux</h2>
+      <p>Kryon is built in free time. If you like it, a coffee helps a lot.</p>
+      <a class="btn btn-coffee" href="https://buymeacoffee.com/3rr0r303YT">☕ buymeacoffee.com/3rr0r303YT</a>
+    </section>
+  </main>
+
+  <footer>
+    <p>Kryon Linux · GPLv3 · Built on Artix Linux, Hyprland and Calamares, which keep their own licenses.</p>
+    <p><a href="https://github.com/Real3rr0r303YT/Kryon-Linux">GitHub</a> · <a href="https://buymeacoffee.com/3rr0r303YT">Buy me a coffee</a></p>
+  </footer>
+</body>
+</html>

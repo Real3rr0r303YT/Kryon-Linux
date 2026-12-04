@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# Kryon Linux ISO build: Artix (runit) + Hyprland (Gentoo-rice) + Calamares.
+# Kryon Linux ISO build: Artix (runit) + Hyprland (arch-rice) + Calamares.
 # Run as root inside an x86_64 Artix Linux system (bare metal, VM or WSL 2).
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OUT_DIR="${OUT_DIR:-$REPO_DIR/out}"
-RICE_REPO="${RICE_REPO:-https://github.com/Real3rr0r303YT/Gentoo-rice.git}"
-RICE_REF="${RICE_REF:-main}"
 WORKSPACE="/root/artools-workspace"
+RICE_SRC="$WORKSPACE/arch-rice"
 PROFILES="$WORKSPACE/iso-profiles"
 PROFILE="$PROFILES/kryon"
 AUR_REPO="/var/lib/kryon/repo"
@@ -26,7 +25,7 @@ if [[ ! -d /etc/pacman.d/gnupg ]]; then
     pacman-key --init
     pacman-key --populate artix
 fi
-pacman -Syu --needed --noconfirm base-devel git artools-iso iso-profiles go-yq imagemagick sudo grub
+pacman -Syu --needed --noconfirm base-devel git artools-iso iso-profiles go-yq imagemagick sudo grub python-pillow ttf-unifont
 
 # ---------------------------------------------------------------------------
 msg "Building AUR packages into a local repository"
@@ -69,6 +68,7 @@ mkdir -p "$PROFILE/root-overlay" "$PROFILE/live-overlay"
 cp "$REPO_DIR/profile/profile.yaml" "$PROFILE/profile.yaml"
 
 # Copy our overlays with clean Linux permissions (the repo may live on a Windows drive)
+rm -rf "$RICE_SRC"; cp -r "$REPO_DIR/arch-rice" "$RICE_SRC"
 KRYON_SRC="$WORKSPACE/kryon-src"
 rm -rf "$KRYON_SRC"; mkdir -p "$KRYON_SRC"
 cp -r "$REPO_DIR/profile/root-overlay" "$REPO_DIR/profile/live-overlay" "$KRYON_SRC/"
@@ -102,38 +102,36 @@ magick -background none "$REPO_DIR/profile/calamares/branding/kryon/logo.svg" -r
     magick -size 256x256 xc:none -fill '#3b82f6' -draw 'circle 128,128 128,16' "$BRAND/logo.png"
 
 # ---------------------------------------------------------------------------
-msg "Adding Gentoo-rice ($RICE_REPO @ $RICE_REF)"
-RICE_SRC="$WORKSPACE/gentoo-rice"
-rm -rf "$RICE_SRC"
-git clone -q --depth 1 --branch "$RICE_REF" "$RICE_REPO" "$RICE_SRC"
+msg "Adding arch-rice (from $RICE_SRC)"
 SKEL="$PROFILE/root-overlay/etc/skel"
-RICE_DST="$SKEL/.local/share/gentoo-rice"
+RICE_DST="$SKEL/.local/share/arch-rice"
 mkdir -p "$RICE_DST"
 (cd "$RICE_SRC" && tar --exclude=.git --exclude=.github --exclude=screenshots -cf - .) | tar -xf - -C "$RICE_DST"
-
-# Gentoo/OpenRC specifics -> Artix/runit
-for f in "$RICE_DST/hypr/hyprland.conf" "$RICE_DST/hypr/hyprland.lua"; do
-    [[ -f $f ]] || continue
-    sed -i -e 's/gentoo-pipewire-launcher/kryon-pipewire-launcher/g' \
-           -e 's/firefox-bin/firefox/g' "$f"
-done
-sed -i 's/"gentoo_small"/"artix_small"/; s/"gentoo"/"artix"/' "$RICE_DST/fastfetch/config.jsonc" || true
+find "$RICE_DST" -type d -exec chmod 755 {} +
+find "$RICE_DST" -type f -exec chmod 644 {} +
+find "$RICE_DST" -type f \( -name '*.sh' -o -name '*.py' \) -exec chmod 755 {} +
 
 # SDDM themes from the rice (+ the background the theme expects)
-mkdir -p "$PROFILE/root-overlay/usr/share/sddm/themes" "$PROFILE/root-overlay/var/lib/gentoo-rice/sddm"
+mkdir -p "$PROFILE/root-overlay/usr/share/sddm/themes" "$PROFILE/root-overlay/var/lib/arch-rice/sddm"
 cp -r "$RICE_SRC"/sddm/* "$PROFILE/root-overlay/usr/share/sddm/themes/"
-cp "$RICE_SRC/wallpapers/lofi-night.jpg" "$PROFILE/root-overlay/var/lib/gentoo-rice/sddm/background.jpg"
+cp "$RICE_SRC/wallpapers/lofi-night.jpg" "$PROFILE/root-overlay/var/lib/arch-rice/sddm/background.jpg"
 magick "$RICE_SRC/wallpapers/lofi-dusk.jpg" -resize 900x450^ -gravity center -extent 900x450 "$BRAND/welcome.png"
 
-# GRUB: Minecraft block theme from the rice (installed system + live ISO menu)
+# GRUB: Minecraft block theme from the rice (installed system + live ISO menu), title "KRYON"
 THEMES="$PROFILE/root-overlay/usr/share/grub/themes"
 mkdir -p "$THEMES/kryon-blocks" "$THEMES/artix"
-cp -r "$RICE_SRC/grub/gentoo-rice-blocks/." "$THEMES/kryon-blocks/"
-sed -i "s/text = \"Gentoo Linux\"/text = \"Kryon Linux\"/" "$THEMES/kryon-blocks/theme.txt"
+cp -r "$RICE_SRC/grub/arch-rice-blocks/." "$THEMES/kryon-blocks/"
+unifont=$(pacman -Qlq ttf-unifont 2>/dev/null | grep -E '/Unifont\.ttf$' | head -n1)
+if [[ -n $unifont ]]; then
+    python3 "$RICE_SRC/tools/grub-blocks-assets.py" "$unifont" >/dev/null &&
+        cp "$RICE_SRC"/grub/arch-rice-blocks/*.png "$THEMES/kryon-blocks/"
+fi
 cp /usr/share/grub/unicode.pf2 "$THEMES/kryon-blocks/unifont.pf2"
+# Taller menu so the live boot entries and dual boot entries are visible
+sed -i -e "/+ boot_menu/,/}/{s/top = 32%/top = 30%/;s/height = 42%/height = 52%/}" -e "/__timeout__/,/}/s/top = 78%/top = 86%/" "$THEMES/kryon-blocks/theme.txt"
 cp -r "$THEMES/kryon-blocks/." "$THEMES/artix/"
 
-# Firefox policies/userChrome are applied by the rice's own scripts later; ship policies system-wide
+# Firefox policies from the rice, system-wide
 mkdir -p "$PROFILE/root-overlay/usr/lib/firefox/distribution"
 cp "$RICE_SRC/firefox/policies.json" "$PROFILE/root-overlay/usr/lib/firefox/distribution/" 2>/dev/null || true
 
@@ -142,6 +140,9 @@ msg "Building the ISO with buildiso (runit)"
 # rootfs has two kernels (linux + linux-zen); buildiso copies vmlinuz* and expects one.
 # The live medium boots the standard kernel, which matches the live initramfs.
 sed -i 's|cp "${work_dir}"/rootfs/boot/vmlinuz\* |cp "${work_dir}"/rootfs/boot/vmlinuz-linux |' /usr/bin/buildiso
+# Live GRUB menu: "Kryon Linux" instead of "artix.x86_64"
+grep -q 'Kryon Linux' /usr/share/artools/lib/iso/grub.sh ||
+    sed -i '/cp "${livecfg}"\/cfg\/\*.cfg "${grub}"/a\    sed -i "s/: artix\\.x86_64 \\"/: Kryon Linux \\"/" "${grub}"/kernels.cfg' /usr/share/artools/lib/iso/grub.sh
 buildiso -p kryon -i runit
 
 mkdir -p "$OUT_DIR"

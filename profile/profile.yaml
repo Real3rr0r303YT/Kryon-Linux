@@ -66,6 +66,8 @@ rootfs:
     - bibata-cursor-theme-bin
     - ttf-jetbrains-mono
     - ttf-font-awesome
+    - ttf-jetbrains-mono-nerd
+    - ttf-nerd-fonts-symbols
     - noto-fonts
     - noto-fonts-cjk
     - noto-fonts-emoji
@@ -94,6 +96,16 @@ rootfs:
     - flatpak
     - gamemode
     - mangohud
+    # Same apps as arch-rice (native part; Flatpaks follow on first login: kryon-apps)
+    - kdeconnect
+    - ddcutil
+    - clamav
+    - mullvad-vpn-bin
+    - paru-bin
+    - base-devel
+    - pacman-contrib
+    - python-pip
+    - unzip
     # Gaming kernel (default boot entry) – the normal "linux" kernel stays as fallback
     - linux-zen
     - linux-zen-headers
@@ -117,6 +129,7 @@ rootfs:
       - nftables-runit
       - syslog-ng-runit
       - cronie-runit
+      - clamav-runit
     openrc: []
     dinit: []
     s6: []

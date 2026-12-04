@@ -3,3 +3,5 @@ python-pywal16
 mpvpaper
 bibata-cursor-theme-bin
 tty-clock
+paru-bin
+mullvad-vpn-bin

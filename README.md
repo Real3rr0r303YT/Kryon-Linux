@@ -1,12 +1,22 @@
+<div align="center">
+
 # Kryon Linux
+
+**Arch-based · runit · Hyprland · Calamares**
+
+[![Website](https://img.shields.io/badge/website-kryon--linux-2563eb?style=for-the-badge)](https://real3rr0r303yt.github.io/Kryon-Linux/)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-support-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/3rr0r303YT)
+[![License: GPL v3](https://img.shields.io/badge/license-GPLv3-1e40af?style=for-the-badge)](LICENSE)
+
+</div>
 
 Kryon Linux is an Arch-based distribution built on **Artix Linux**. It uses
 the **runit** init system instead of systemd and the **Hyprland** Wayland
 compositor, and it installs with the **Calamares** graphical installer.
 
-The desktop is the [Gentoo-rice](https://github.com/Real3rr0r303YT/Gentoo-rice)
-setup ported to Artix: anime/lofi look, colors generated from the wallpaper
-(pywal16), Waybar islands, rofi, kitty, hyprlock and the rice's SDDM login theme.
+The desktop is **arch-rice** ([`arch-rice/`](arch-rice/)), a Hyprland rice for Arch-based
+systems: anime/lofi look, colors generated from the wallpaper (pywal16), Waybar
+islands, rofi, kitty, hyprlock and its own SDDM login themes.
 
 The reference machine is an **AMD Ryzen 5 220 with Radeon 740M graphics**
 (RDNA 3) and a **Realtek RTL8852BE Wi-Fi 6** card.
@@ -15,18 +25,21 @@ The reference machine is an **AMD Ryzen 5 220 with Radeon 740M graphics**
 
 - **Arch packages, no systemd**: Artix repositories, `pacman`, rolling release
 - **runit** init: fast boot and simple services (`sv status`, `sv restart <name>`)
-- **Hyprland** with Gentoo-rice: dynamic colors, wallpaper picker (`Super + W`),
+- **Hyprland** with arch-rice: dynamic colors, wallpaper picker (`Super + W`),
   theme switcher (`Super + Shift + T`), Waybar, rofi, mako, kitty, hyprlock and hypridle
 - **Calamares installer**: partitioning, users, encryption and GRUB through a graphical wizard.
   It starts by itself in the live session.
 - **AMD out of the box**: `amd-ucode`, Mesa, RADV Vulkan, VA-API, `power-profiles-daemon`
 - **Wi-Fi & Bluetooth**: NetworkManager, Realtek `rtw89` firmware, BlueZ + Blueman
-- **Audio**: PipeWire + WirePlumber, started per session by `kryon-pipewire-launcher`
+- **Audio**: PipeWire + WirePlumber, started per session by the rice (`scripts/pipewire.sh`)
 - **Gaming**: `linux-zen` kernel (default boot entry), SteamOS-style sysctl tweaks,
   Flatpak, gamemode, MangoHud, Vulkan tools
 - **Dual boot** with Windows, macOS (Hackintosh/OpenCore) or another Linux, with an
   automatic check before the installer starts
-- **Minecraft-style GRUB menu** (the block theme from Gentoo-rice)
+- **Minecraft-style GRUB menu** with a pixel **KRYON** title (block theme from arch-rice)
+- **Same apps as arch-rice**: ClamAV virus guard, KDE Connect, Mullvad VPN, `paru` for the AUR
+  are on the ISO; Steam + Proton-GE, Bottles, Spotify + Spicetify, Minecraft, CurseForge,
+  Sober, OBS, Proton apps, Tor Browser and Signal are offered on the first login (`kryon-apps`)
 
 ## Dual boot
 
@@ -146,18 +159,16 @@ What `build.sh` does:
 
 1. Installs `artools-iso`, `iso-profiles`, `base-devel` and their dependencies.
 2. Builds the AUR packages from [`aur/packages.txt`](aur/packages.txt)
-   (pywal16, mpvpaper, Bibata cursor, tty-clock) into a local `[kryon]` repository.
+   (pywal16, mpvpaper, Bibata cursor, tty-clock, paru, Mullvad VPN) into a local `[kryon]` repository.
 3. Merges the Artix `common` profile with the Kryon profile in [`profile/`](profile/).
-4. Clones Gentoo-rice, adapts the Gentoo/OpenRC parts and puts it into `/etc/skel`.
+4. Copies [`arch-rice/`](arch-rice/) into `/etc/skel/.local/share/arch-rice`.
    The SDDM themes go to `/usr/share/sddm/themes`.
-5. Installs the Minecraft block GRUB theme from the rice (also used for the live menu).
+5. Installs the Minecraft block GRUB theme with the KRYON title (also used for the live menu).
 6. Runs `buildiso -p kryon -i runit`.
 
-| Variable    | Default                                           | Meaning                 |
-|-------------|---------------------------------------------------|-------------------------|
-| `OUT_DIR`   | `./out`                                           | Where the ISO is copied |
-| `RICE_REPO` | `https://github.com/Real3rr0r303YT/Gentoo-rice.git` | Rice to include       |
-| `RICE_REF`  | `main`                                            | Branch or tag of the rice |
+| Variable  | Default | Meaning                 |
+|-----------|---------|-------------------------|
+| `OUT_DIR` | `./out` | Where the ISO is copied |
 
 ## Writing the ISO to a USB stick
 
@@ -173,10 +184,12 @@ Turn off **Secure Boot** in the firmware settings before you boot the stick.
 - Log in with the **Kryon (Hyprland)** session. The first login sets up the
   rice: config links, wallpapers in `~/Pictures/wallpapers` and pywal colors.
 - Services: `sudo sv status /run/runit/service/*` · enable one: `sudo ln -s /etc/runit/sv/<name> /run/runit/service/`
-- Updates: `sudo pacman -Syu`. The AUR packages (pywal16, mpvpaper, Bibata,
-  tty-clock) are updated with an AUR helper such as `yay` or `paru`.
-- The rice's installer scripts (`install.sh`, `update.sh`, `apps.sh` …)
-  target Gentoo and are not used on Kryon.
+- The first login asks whether to install the apps (Steam, Spotify, Minecraft …).
+  Run it again at any time: `kryon-apps`.
+- Updates: `paru` (system + AUR), or `Super + D` → *System aktualisieren*
+  (`~/.local/share/arch-rice/scripts/update.sh --system`, also updates Flatpaks).
+- The rice's scripts in `~/.local/share/arch-rice/scripts` work on Kryon: `apps.sh`,
+  `antivirus.sh`, `grub-setup.sh`, `login-screen.sh`, `vm.sh`, `dev-setup.sh` …
 
 ## Repository layout
 
@@ -191,11 +204,20 @@ profile/
     etc/kryon/firewall.nft         firewall rules
     etc/sysctl.d/, etc/modprobe.d/ hardening
     usr/local/bin/kryon-session    Hyprland session + first-login rice setup
+    usr/local/bin/kryon-apps       first-login app installer (Flatpaks, ClamAV, Mullvad)
     usr/local/bin/kryon-dualboot-check  dual boot detection (Windows/macOS/Linux)
     etc/grub.d/35_kryon_opencore   GRUB entry for macOS via OpenCore
   live-overlay/                Live-only files (autologin, sudo)
   calamares/                   Installer branding, partition (dual boot) settings
+arch-rice/                     The Hyprland rice (pacman/AUR, any init system)
+docs/                          Project website (GitHub Pages)
 ```
+
+## Support the project
+
+If you like Kryon Linux, you can support its development:
+
+<a href="https://buymeacoffee.com/3rr0r303YT"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-buymeacoffee.com%2F3rr0r303YT-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee"></a>
 
 ## License
 

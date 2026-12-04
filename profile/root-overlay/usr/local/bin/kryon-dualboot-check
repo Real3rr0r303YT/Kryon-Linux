@@ -16,7 +16,13 @@ if [[ ${1:-} == --gui ]]; then
     else
         kitty --class rice-float --hold sh -c 'printf "%s\n" "$1"' _ "$report"; rc=0
     fi
-    [[ $rc -eq 0 ]] && exec sudo -E calamares
+    if [[ $rc -eq 0 ]]; then
+        # VirtualBox/VMware 3D drivers crash Calamares' QtQuick slideshow: render it in software there
+        case $(cat /sys/class/dmi/id/sys_vendor 2>/dev/null) in
+            innotek*|VMware*|QEMU*) export QT_QUICK_BACKEND=software LIBGL_ALWAYS_SOFTWARE=1 ;;
+        esac
+        exec sudo -E calamares
+    fi
     exit 0
 fi
 
@@ -36,7 +42,11 @@ live_dev=$(findmnt -no SOURCE /run/artix/bootmnt 2>/dev/null | sed 's/[0-9]*$//;
 while read -r disk; do
     [[ -n $live_dev && $disk == "$live_dev"* ]] && continue
     # largest unallocated area on this disk
-    free=$(parted -sm "$disk" unit B print free 2>/dev/null | awk -F: '$5=="free;" { gsub("B","",$4); if ($4>m) m=$4 } END { print m+0 }')
+    if parted -sm "$disk" print >/dev/null 2>&1; then
+        free=$(parted -sm "$disk" unit B print free 2>/dev/null | awk -F: '$5=="free;" { gsub("B","",$4); if ($4>m) m=$4 } END { print m+0 }')
+    else
+        free=$(blockdev --getsize64 "$disk")   # empty disk: no partition table yet
+    fi
     if (( free > best_free )); then best_free=$free; best_free_disk=$disk; fi
 
     while read -r part fstype ptype; do

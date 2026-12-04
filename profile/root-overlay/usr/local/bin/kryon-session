@@ -1,12 +1,12 @@
 #!/bin/bash
-# Kryon Linux – Hyprland session with the Gentoo-rice setup.
-# The first start does what Gentoo-rice's install.sh does for a new user.
-RICE="$HOME/.local/share/gentoo-rice"
+# Kryon Linux – Hyprland session with the arch-rice setup.
+# The first start does what arch-rice's install.sh does for a new user.
+RICE="$HOME/.local/share/arch-rice"
 STAMP="$HOME/.local/state/kryon/first-run-done"
 
 if [ ! -f "$STAMP" ] && [ -d "$RICE" ]; then
     mkdir -p "$HOME/.local/state/kryon" "$HOME/Pictures/wallpapers" "$HOME/.cache/wal"
-    # Same links as Gentoo-rice install.sh (scripts/links.sh)
+    # Same links as arch-rice install.sh (scripts/links.sh)
     # shellcheck source=/dev/null
     . "$RICE/scripts/links.sh"
     for e in "${LINKS[@]}"; do
@@ -38,19 +38,25 @@ if [ ! -f "$STAMP" ] && [ -d "$RICE" ]; then
     : > "$STAMP"
 fi
 
-# Live medium: dual boot check, then the Calamares installer, once Hyprland is up
-if [ -f /etc/artools/live.conf ] && command -v calamares >/dev/null 2>&1; then
-    (
-        i=0
-        while [ $i -lt 60 ]; do
-            sock=$(ls -t "$XDG_RUNTIME_DIR"/wayland-? 2>/dev/null | head -n1)
-            [ -n "$sock" ] && break
-            sleep 1; i=$((i + 1))
-        done
+# Once Hyprland is up: live medium → dual boot check + Calamares,
+# installed system → offer the arch-rice apps on the first login (kryon-apps)
+(
+    i=0
+    while [ $i -lt 60 ]; do
+        sock=$(ls -t "$XDG_RUNTIME_DIR"/wayland-? 2>/dev/null | head -n1)
+        [ -n "$sock" ] && break
+        sleep 1; i=$((i + 1))
+    done
+    [ -n "$sock" ] || exit 0
+    export WAYLAND_DISPLAY=$(basename "$sock") QT_QPA_PLATFORM=wayland
+    if [ -f /etc/artools/live.conf ]; then
         sleep 4
-        [ -n "$sock" ] && WAYLAND_DISPLAY=$(basename "$sock") QT_QPA_PLATFORM=wayland kryon-dualboot-check --gui
-    ) >/dev/null 2>&1 &
-fi
+        command -v calamares >/dev/null 2>&1 && kryon-dualboot-check --gui
+    else
+        sleep 8
+        kryon-apps --ask
+    fi
+) >/dev/null 2>&1 &
 
 if [ -z "$DBUS_SESSION_BUS_ADDRESS" ]; then
     if command -v start-hyprland >/dev/null 2>&1; then exec dbus-run-session start-hyprland

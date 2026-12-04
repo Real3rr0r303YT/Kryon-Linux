@@ -1,11 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#3b82f6"/>
-      <stop offset="1" stop-color="#bb9af7"/>
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="0.55" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#6d5bf7"/>
+    </linearGradient>
+    <linearGradient id="k" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#bfdbfe"/>
     </linearGradient>
   </defs>
-  <circle cx="128" cy="128" r="120" fill="#0b1220"/>
-  <path d="M128 28 L212 196 L170 196 L128 110 L86 196 L44 196 Z" fill="url(#g)"/>
-  <path d="M128 140 L150 196 L106 196 Z" fill="#e6edf7"/>
+  <polygon points="128,10 230,69 230,187 128,246 26,187 26,69" fill="url(#g)"/>
+  <polygon points="128,10 230,69 128,128 26,69" fill="#ffffff" opacity="0.14"/>
+  <polygon points="128,32 211,80 211,176 128,224 45,176 45,80" fill="#071226"/>
+  <rect x="84" y="72" width="28" height="112" rx="3" fill="url(#k)"/>
+  <polygon points="112,124 158,72 194,72 138,135" fill="url(#k)"/>
+  <polygon points="129,140 151,120 198,184 162,184" fill="#22d3ee"/>
 </svg>

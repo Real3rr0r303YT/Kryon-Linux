@@ -35,16 +35,20 @@ The reference machine is an **AMD Ryzen 5 220 with Radeon 740M graphics**
 - **Gaming**: `linux-zen` kernel (default boot entry), SteamOS-style sysctl tweaks,
   Flatpak, gamemode, MangoHud, Vulkan tools
 - **Dual boot** with Windows, macOS (Hackintosh/OpenCore) or another Linux, with an
-  automatic check before the installer starts
-- **Minecraft-style GRUB menu** with a pixel **KRYON** title (block theme from arch-rice)
+  automatic check that opens next to the installer
+- **Minecraft-style GRUB menu** with a pixel **KRYON** title (block theme from arch-rice).
+  The live stick has a single **Kryon Linux** entry, no language or keyboard menus.
+- **Own branding**: Kryon crystal logo, `fastfetch` with the Kryon logo, `os-release`
+  and hostname say Kryon Linux
 - **Same apps as arch-rice**: ClamAV virus guard, KDE Connect, Mullvad VPN, `paru` for the AUR
   are on the ISO; Steam + Proton-GE, Bottles, Spotify + Spicetify, Minecraft, CurseForge,
   Sober, OBS, Proton apps, Tor Browser and Signal are offered on the first login (`kryon-apps`)
 
 ## Dual boot
 
-When the live session starts, **`kryon-dualboot-check`** scans all disks and
-shows what it found before Calamares opens:
+When the live session starts, Calamares opens by itself. At the same time
+**`kryon-dualboot-check`** scans all disks; if it finds another system, its report
+opens next to the installer:
 
 - **Windows**: NTFS partitions, the Windows Boot Manager, how far Windows can be
   shrunk, and blockers: **BitLocker** (must be turned off or suspended) and

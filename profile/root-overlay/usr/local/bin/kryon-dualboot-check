@@ -3,27 +3,27 @@
 # Finds Windows, macOS (APFS/HFS+, OpenCore) and other Linux systems and tells
 # whether and how Kryon can be installed next to them.
 #   kryon-dualboot-check          print the report (run as root)
-#   kryon-dualboot-check --gui    show the report and offer to start Calamares
+#   kryon-dualboot-check --gui    start Calamares (live session), report next to it if needed
 MIN_GIB=${KRYON_MIN_GIB:-30}
 
 if [[ ${1:-} == --gui ]]; then
-    report=$(sudo -n "$0" 2>&1)
-    if command -v yad >/dev/null; then
-        printf '%s\n' "$report" | yad --text-info --title="Kryon Linux – dual boot check" \
-            --width=760 --height=560 --center --fontname="JetBrains Mono 10" \
-            --button="Start installer!system-software-install:0" --button="Close!window-close:1"
-        rc=$?
-    else
-        kitty --class rice-float --hold sh -c 'printf "%s\n" "$1"' _ "$report"; rc=0
-    fi
-    if [[ $rc -eq 0 ]]; then
-        # VirtualBox/VMware 3D drivers crash Calamares' QtQuick slideshow: render it in software there
-        case $(cat /sys/class/dmi/id/sys_vendor 2>/dev/null) in
-            innotek*|VMware*|QEMU*) export QT_QUICK_BACKEND=software LIBGL_ALWAYS_SOFTWARE=1 ;;
-        esac
-        exec sudo -E calamares
-    fi
-    exit 0
+    # Live session: start the installer right away. If other systems were found,
+    # the dual boot report opens next to it (non-blocking) as a guide.
+    # The disk scan can take a while on big NTFS volumes, so it runs in the background.
+    (
+        report=$(sudo -n "$0" 2>&1)
+        printf '%s\n' "$report" > /tmp/kryon-dualboot-report.txt
+        if ! grep -q "No other system found" <<<"$report" && command -v yad >/dev/null; then
+            printf '%s\n' "$report" | yad --text-info --title="Kryon Linux – dual boot check" \
+                --width=760 --height=560 --fontname="JetBrains Mono 10" \
+                --button="Close!window-close:0"
+        fi
+    ) >/dev/null 2>&1 &
+    # VirtualBox/VMware 3D drivers crash Calamares' QtQuick slideshow: render it in software there
+    case $(cat /sys/class/dmi/id/sys_vendor 2>/dev/null) in
+        innotek*|VMware*|QEMU*) export QT_QUICK_BACKEND=software LIBGL_ALWAYS_SOFTWARE=1 ;;
+    esac
+    exec sudo -E calamares
 fi
 
 [[ $EUID -eq 0 ]] || { echo "Run as root: sudo $0"; exit 1; }

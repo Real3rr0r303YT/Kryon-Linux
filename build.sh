@@ -116,6 +116,22 @@ find "$RICE_DST" -type d -exec chmod 755 {} +
 find "$RICE_DST" -type f -exec chmod 644 {} +
 find "$RICE_DST" -type f \( -name '*.sh' -o -name '*.py' \) -exec chmod 755 {} +
 
+# fastfetch: Kryon logo (rice config for users, /etc/xdg for everyone else) + run it in new kitty windows
+sed -i -e 's|"source": "arch_small"|"type": "file", "source": "/usr/share/kryon/fastfetch-logo.txt"|' \
+    -e '/"logo"/,/}/{s|"2": "magenta"|"2": "cyan"|}' "$RICE_DST/fastfetch/config.jsonc"
+mkdir -p "$PROFILE/root-overlay/etc/xdg/fastfetch"
+cp "$RICE_DST/fastfetch/config.jsonc" "$PROFILE/root-overlay/etc/xdg/fastfetch/config.jsonc"
+cp -n /etc/skel/.bashrc "$SKEL/.bashrc" 2>/dev/null || touch "$SKEL/.bashrc"
+grep -q 'kryon fastfetch' "$SKEL/.bashrc" || cat >> "$SKEL/.bashrc" <<'EOF'
+
+# >>> kryon fastfetch >>>
+if [[ $- == *i* && -n ${KITTY_WINDOW_ID:-} && -z ${ARCH_RICE_FASTFETCH:-} ]] && command -v fastfetch >/dev/null; then
+    export ARCH_RICE_FASTFETCH=1
+    fastfetch
+fi
+# <<< kryon fastfetch <<<
+EOF
+
 # SDDM themes from the rice (+ the background the theme expects)
 mkdir -p "$PROFILE/root-overlay/usr/share/sddm/themes" "$PROFILE/root-overlay/var/lib/arch-rice/sddm"
 cp -r "$RICE_SRC"/sddm/* "$PROFILE/root-overlay/usr/share/sddm/themes/"
@@ -145,9 +161,10 @@ msg "Building the ISO with buildiso (runit)"
 # rootfs has two kernels (linux + linux-zen); buildiso copies vmlinuz* and expects one.
 # The live medium boots the standard kernel, which matches the live initramfs.
 sed -i 's|cp "${work_dir}"/rootfs/boot/vmlinuz\* |cp "${work_dir}"/rootfs/boot/vmlinuz-linux |' /usr/bin/buildiso
-# Live GRUB menu: "Kryon Linux" instead of "artix.x86_64"
-grep -q 'Kryon Linux' /usr/share/artools/lib/iso/grub.sh ||
-    sed -i '/cp "${livecfg}"\/cfg\/\*.cfg "${grub}"/a\    sed -i "s/: artix\\.x86_64 \\"/: Kryon Linux \\"/" "${grub}"/kernels.cfg' /usr/share/artools/lib/iso/grub.sh
+# Live GRUB menu: a single "Kryon Linux" entry instead of the Artix language/keyboard menus
+rm -rf "$WORKSPACE/kryon-grub"; cp -r "$REPO_DIR/profile/grub" "$WORKSPACE/kryon-grub"
+grep -q 'kryon-grub' /usr/share/artools/lib/iso/grub.sh ||
+    sed -i "/cp \"\${livecfg}\"\/cfg\/\*.cfg \"\${grub}\"/a\    cp $WORKSPACE/kryon-grub/*.cfg \"\${grub}\"/" /usr/share/artools/lib/iso/grub.sh
 buildiso -p kryon -i runit
 
 mkdir -p "$OUT_DIR"

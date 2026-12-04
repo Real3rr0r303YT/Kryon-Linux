@@ -1,0 +1,8 @@
+// Kryon Linux: local users in "wheel" may power off, reboot and suspend
+// from the desktop (Waybar power button) without a password prompt.
+polkit.addRule(function (action, subject) {
+    if (subject.local && subject.isInGroup("wheel") &&
+        /^org\.freedesktop\.login1\.(power-off|reboot|suspend|hibernate|halt)(-multiple-sessions|-ignore-inhibit)?$/.test(action.id)) {
+        return polkit.Result.YES;
+    }
+});

@@ -50,7 +50,7 @@ fi
     [ -n "$sock" ] || exit 0
     export WAYLAND_DISPLAY=$(basename "$sock") QT_QPA_PLATFORM=wayland
     if [ -f /etc/artools/live.conf ]; then
-        sleep 4
+        sleep 2
         command -v calamares >/dev/null 2>&1 && kryon-dualboot-check --gui
     else
         sleep 8

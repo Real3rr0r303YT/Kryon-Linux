@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Kryon (Hyprland)
+Comment=Hyprland with the Kryon / Gentoo-rice setup
+Exec=/usr/local/bin/kryon-session
+Type=Application
+DesktopNames=Hyprland

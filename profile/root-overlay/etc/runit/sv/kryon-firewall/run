@@ -1,0 +1,6 @@
+#!/bin/sh
+# Kryon Linux – own runit service: loads the nftables firewall and stays "up".
+exec 2>&1
+nft -f /etc/kryon/firewall.nft || { echo "kryon-firewall: ruleset failed"; exit 1; }
+echo "kryon-firewall: rules loaded"
+exec chpst -b kryon-firewall sleep infinity

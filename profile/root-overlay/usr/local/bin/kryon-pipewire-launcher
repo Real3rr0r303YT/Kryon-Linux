@@ -1,0 +1,14 @@
+#!/bin/sh
+# Starts PipeWire for the user session (runit has no user services).
+# Usage: kryon-pipewire-launcher [restart]
+if [ "$1" = restart ]; then
+    pkill -u "$(id -u)" -x pipewire-pulse
+    pkill -u "$(id -u)" -x wireplumber
+    pkill -u "$(id -u)" -x pipewire
+    sleep 0.5
+fi
+pgrep -u "$(id -u)" -x pipewire >/dev/null || pipewire &
+sleep 0.5
+pgrep -u "$(id -u)" -x wireplumber >/dev/null || wireplumber &
+pgrep -u "$(id -u)" -x pipewire-pulse >/dev/null || pipewire-pulse &
+exit 0

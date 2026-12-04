@@ -1,0 +1,128 @@
+---
+# Kryon Linux – Artix (runit) + Hyprland + Calamares
+# Merged by build.sh with the Artix "common" profile (base system, firmware, GRUB).
+
+live-session:
+  user: kryon
+  password: kryon
+  autologin: true
+  use-xlibre: false
+  services:
+    - dbus
+    - elogind
+    - syslog-ng
+    - kryon-firewall
+    - apparmor
+    - NetworkManager
+    - bluetoothd
+    - power-profiles-daemon
+    - cronie
+    - sddm
+  user-services: []
+
+rootfs:
+  packages:
+    # Hyprland session
+    - hyprland
+    - hyprlock
+    - hypridle
+    - hyprcursor
+    - hyprpolkitagent
+    - hyprsunset
+    - xdg-desktop-portal-hyprland
+    - xdg-desktop-portal-gtk
+    - waybar
+    - rofi
+    - mako
+    - kitty
+    - thunar
+    - awww
+    - mpvpaper
+    - mpv
+    - ffmpeg
+    - imagemagick
+    - python-pywal16
+    - playerctl
+    - grim
+    - slurp
+    - wl-clipboard
+    - brightnessctl
+    - libnotify
+    - xdg-user-dirs
+    - xdg-utils
+    - dconf
+    - qt6-wayland
+    - qt6-svg
+    - qt6-5compat
+    - sddm
+    # Terminal toys from the rice
+    - fastfetch
+    - cava
+    - btop
+    - cmatrix
+    - tty-clock
+    - python-pipx
+    - curl
+    - git
+    # Look & fonts
+    - papirus-icon-theme
+    - bibata-cursor-theme-bin
+    - ttf-jetbrains-mono
+    - ttf-font-awesome
+    - noto-fonts
+    - noto-fonts-cjk
+    - noto-fonts-emoji
+    # Audio
+    - pipewire
+    - pipewire-alsa
+    - pipewire-pulse
+    - pipewire-jack
+    - wireplumber
+    - pavucontrol
+    # Network / Bluetooth (Realtek RTL8852BE uses rtw89 from linux-firmware)
+    - networkmanager
+    - network-manager-applet
+    - bluez
+    - bluez-utils
+    - blueman
+    # AMD Ryzen 5 220 / Radeon 740M (RDNA 3)
+    - mesa
+    - vulkan-radeon
+    - vulkan-tools
+    - mesa-utils
+    - libva-utils
+    - power-profiles-daemon
+    # Apps & gaming
+    - firefox
+    - flatpak
+    - gamemode
+    - mangohud
+    # Security
+    - apparmor
+    - nftables
+    - inotify-tools
+  packages-init:
+    runit:
+      - sddm-runit
+      - networkmanager-runit
+      - bluez-runit
+      - power-profiles-daemon-runit
+      - apparmor-runit
+      - nftables-runit
+      - syslog-ng-runit
+      - cronie-runit
+    openrc: []
+    dinit: []
+    s6: []
+
+livefs:
+  packages:
+    - calamares
+    - calamares-extensions
+    - mkinitcpio-nfs-utils
+    - squashfs-tools
+    - artix-grub-live
+    - virtualbox-guest-utils
+  packages-init:
+    runit:
+      - artix-live-runit

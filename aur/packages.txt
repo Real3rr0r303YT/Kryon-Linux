@@ -1,0 +1,5 @@
+# AUR packages built into a local repo during the ISO build
+python-pywal16
+mpvpaper
+bibata-cursor-theme-bin
+tty-clock

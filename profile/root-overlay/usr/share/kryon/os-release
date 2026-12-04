@@ -1,0 +1,11 @@
+NAME="Kryon Linux"
+PRETTY_NAME="Kryon Linux"
+ID=kryon
+ID_LIKE="artix arch"
+BUILD_ID=rolling
+ANSI_COLOR="38;2;59;130;246"
+HOME_URL="https://real3rr0r303yt.github.io/Kryon-Linux/"
+DOCUMENTATION_URL="https://github.com/Real3rr0r303YT/Kryon-Linux"
+SUPPORT_URL="https://github.com/Real3rr0r303YT/Kryon-Linux/issues"
+BUG_REPORT_URL="https://github.com/Real3rr0r303YT/Kryon-Linux/issues"
+LOGO=kryon

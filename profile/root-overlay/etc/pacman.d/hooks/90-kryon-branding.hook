@@ -1,0 +1,12 @@
+# Keep the Kryon name after updates of filesystem (os-release) and the issue file
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = filesystem
+Target = artix-release*
+
+[Action]
+Description = Restoring Kryon Linux branding...
+When = PostTransaction
+Exec = /bin/sh -c 'cp /usr/share/kryon/os-release /usr/lib/os-release; cp /usr/share/kryon/issue /etc/issue'

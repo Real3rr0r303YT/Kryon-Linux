@@ -38,7 +38,7 @@ if [ ! -f "$STAMP" ] && [ -d "$RICE" ]; then
     : > "$STAMP"
 fi
 
-# Live medium: open the Calamares installer once Hyprland is up
+# Live medium: dual boot check, then the Calamares installer, once Hyprland is up
 if [ -f /etc/artools/live.conf ] && command -v calamares >/dev/null 2>&1; then
     (
         i=0
@@ -48,7 +48,7 @@ if [ -f /etc/artools/live.conf ] && command -v calamares >/dev/null 2>&1; then
             sleep 1; i=$((i + 1))
         done
         sleep 4
-        [ -n "$sock" ] && WAYLAND_DISPLAY=$(basename "$sock") QT_QPA_PLATFORM=wayland sudo -E calamares
+        [ -n "$sock" ] && WAYLAND_DISPLAY=$(basename "$sock") QT_QPA_PLATFORM=wayland kryon-dualboot-check --gui
     ) >/dev/null 2>&1 &
 fi
 

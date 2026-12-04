@@ -1,0 +1,12 @@
+# Merged into Artix's calamares-offline/modules/partition.conf
+efi:
+  mountPoint: "/boot/efi"
+  recommendedSize: 512MiB
+  # Windows creates 100 MiB EFI partitions; GRUB needs ~1 MiB there, so reuse them
+  minimumSize: 32MiB
+  label: "EFI"
+defaultPartitionTableType: gpt
+initialPartitioningChoice: alongside
+initialSwapChoice: file
+alwaysShowPartitionLabels: true
+drawNestedPartitions: true

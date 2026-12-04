@@ -26,7 +26,7 @@ if [[ ! -d /etc/pacman.d/gnupg ]]; then
     pacman-key --init
     pacman-key --populate artix
 fi
-pacman -Syu --needed --noconfirm base-devel git artools-iso iso-profiles go-yq imagemagick sudo
+pacman -Syu --needed --noconfirm base-devel git artools-iso iso-profiles go-yq imagemagick sudo grub
 
 # ---------------------------------------------------------------------------
 msg "Building AUR packages into a local repository"
@@ -70,7 +70,7 @@ rm -rf "$KRYON_SRC"; mkdir -p "$KRYON_SRC"
 cp -r "$REPO_DIR/profile/root-overlay" "$REPO_DIR/profile/live-overlay" "$KRYON_SRC/"
 find "$KRYON_SRC" -type d -exec chmod 755 {} +
 find "$KRYON_SRC" -type f -exec chmod 644 {} +
-chmod 755 "$KRYON_SRC"/root-overlay/usr/local/bin/* "$KRYON_SRC"/root-overlay/etc/runit/sv/*/run
+chmod 755 "$KRYON_SRC"/root-overlay/usr/local/bin/* "$KRYON_SRC"/root-overlay/etc/runit/sv/*/run "$KRYON_SRC"/root-overlay/etc/grub.d/*
 chmod 750 "$KRYON_SRC"/live-overlay/etc/sudoers.d
 chmod 440 "$KRYON_SRC"/live-overlay/etc/sudoers.d/*
 
@@ -86,6 +86,11 @@ CAL="$PROFILE/live-overlay/etc/calamares-offline"
 cp "$REPO_DIR/profile/calamares/modules/"*.conf "$CAL/modules/"
 sed -i 's/^branding:.*/branding: kryon/' "$CAL/settings.conf"
 sed -i 's/^efiBootloaderId:.*/efiBootloaderId: "Kryon"/' "$CAL/modules/bootloader.conf"
+# Dual boot: reuse small Windows EFI partitions, GPT, "Install alongside" preselected
+yq -i ". * load(\"$REPO_DIR/profile/calamares/partition-overrides.yaml\")" "$CAL/modules/partition.conf"
+# Keep the hardening kernel options from /etc/default/grub (grubcfg rewrites the cmdline)
+cmdline=$(grep "^GRUB_CMDLINE_LINUX_DEFAULT=" "$REPO_DIR/profile/root-overlay/etc/default/grub" | cut -d\" -f2)
+KP="$cmdline" yq -i ".kernel_params = (strenv(KP) | split(\" \")) | .defaults.GRUB_DEFAULT = \"0\"" "$CAL/modules/grubcfg.conf"
 BRAND="$PROFILE/live-overlay/usr/share/calamares/branding/kryon"
 mkdir -p "$BRAND"
 cp "$REPO_DIR/profile/calamares/branding/kryon/"{branding.desc,show.qml} "$BRAND/"
@@ -115,6 +120,14 @@ mkdir -p "$PROFILE/root-overlay/usr/share/sddm/themes" "$PROFILE/root-overlay/va
 cp -r "$RICE_SRC"/sddm/* "$PROFILE/root-overlay/usr/share/sddm/themes/"
 cp "$RICE_SRC/wallpapers/lofi-night.jpg" "$PROFILE/root-overlay/var/lib/gentoo-rice/sddm/background.jpg"
 magick "$RICE_SRC/wallpapers/lofi-dusk.jpg" -resize 900x450^ -gravity center -extent 900x450 "$BRAND/welcome.png"
+
+# GRUB: Minecraft block theme from the rice (installed system + live ISO menu)
+THEMES="$PROFILE/root-overlay/usr/share/grub/themes"
+mkdir -p "$THEMES/kryon-blocks" "$THEMES/artix"
+cp -r "$RICE_SRC/grub/gentoo-rice-blocks/." "$THEMES/kryon-blocks/"
+sed -i "s/text = \"Gentoo Linux\"/text = \"Kryon Linux\"/" "$THEMES/kryon-blocks/theme.txt"
+cp /usr/share/grub/unicode.pf2 "$THEMES/kryon-blocks/unifont.pf2"
+cp -r "$THEMES/kryon-blocks/." "$THEMES/artix/"
 
 # Firefox policies/userChrome are applied by the rice's own scripts later; ship policies system-wide
 mkdir -p "$PROFILE/root-overlay/usr/lib/firefox/distribution"

@@ -1,0 +1,161 @@
+#!/bin/bash
+# Kryon Linux – dual boot check.
+# Finds Windows, macOS (APFS/HFS+, OpenCore) and other Linux systems and tells
+# whether and how Kryon can be installed next to them.
+#   kryon-dualboot-check          print the report (run as root)
+#   kryon-dualboot-check --gui    show the report and offer to start Calamares
+MIN_GIB=${KRYON_MIN_GIB:-30}
+
+if [[ ${1:-} == --gui ]]; then
+    report=$(sudo -n "$0" 2>&1)
+    if command -v yad >/dev/null; then
+        printf '%s\n' "$report" | yad --text-info --title="Kryon Linux – dual boot check" \
+            --width=760 --height=560 --center --fontname="JetBrains Mono 10" \
+            --button="Start installer!system-software-install:0" --button="Close!window-close:1"
+        rc=$?
+    else
+        kitty --class rice-float --hold sh -c 'printf "%s\n" "$1"' _ "$report"; rc=0
+    fi
+    [[ $rc -eq 0 ]] && exec sudo -E calamares
+    exit 0
+fi
+
+[[ $EUID -eq 0 ]] || { echo "Run as root: sudo $0"; exit 1; }
+
+ESP_GUID=c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+APFS_GUID=7c3457ef-0000-11aa-aa11-00306543ecac
+HFS_GUID=48465300-0000-11aa-aa11-00306543ecac
+gib() { awk -v b="$1" 'BEGIN { printf "%.1f", b / 1073741824 }'; }
+
+windows=() macos=() linux=() bitlocker=() hibernated=() opencore=() winboot=() shrink=() notes=()
+boot_mode=BIOS; [[ -d /sys/firmware/efi ]] && boot_mode=UEFI
+best_free=0 best_free_disk=""
+
+live_dev=$(findmnt -no SOURCE /run/artix/bootmnt 2>/dev/null | sed 's/[0-9]*$//; s/p$//')
+
+while read -r disk; do
+    [[ -n $live_dev && $disk == "$live_dev"* ]] && continue
+    # largest unallocated area on this disk
+    free=$(parted -sm "$disk" unit B print free 2>/dev/null | awk -F: '$5=="free;" { gsub("B","",$4); if ($4>m) m=$4 } END { print m+0 }')
+    if (( free > best_free )); then best_free=$free; best_free_disk=$disk; fi
+
+    while read -r part fstype ptype; do
+        ptype=${ptype,,}
+        case "$fstype" in
+            BitLocker) bitlocker+=("$part"); windows+=("$part (BitLocker)") ;;
+            ntfs)
+                windows+=("$part")
+                ntfs-3g.probe --readwrite "$part" >/dev/null 2>&1
+                [[ $? -eq 14 ]] && hibernated+=("$part")
+                can=$(ntfsresize --info --force --no-progress-bar "$part" 2>/dev/null |
+                      awk '/You might resize at/ { print $5 }')
+                size=$(blockdev --getsize64 "$part")
+                [[ -n $can ]] && shrink+=("$part:$(( size - can ))")
+                ;;
+            apfs|hfsplus) macos+=("$part ($fstype)") ;;
+            ext4|btrfs|xfs|f2fs) ;;
+        esac
+        [[ $ptype == "$APFS_GUID" || $ptype == "$HFS_GUID" ]] && [[ $fstype != apfs && $fstype != hfsplus ]] && macos+=("$part")
+        if [[ $ptype == "$ESP_GUID" ]]; then
+            mnt=$(mktemp -d)
+            if mount -o ro "$part" "$mnt" 2>/dev/null; then
+                [[ -f $mnt/EFI/OC/OpenCore.efi ]] && opencore+=("$part")
+                [[ -f $mnt/EFI/Microsoft/Boot/bootmgfw.efi ]] && winboot+=("$part")
+                esp_size=$(blockdev --getsize64 "$part")
+                (( esp_size < 100*1024*1024 )) && notes+=("EFI partition $part is only $(( esp_size/1024/1024 )) MiB – it still works, GRUB needs about 1 MiB there.")
+                umount "$mnt"
+            fi
+            rmdir "$mnt"
+        fi
+    done < <(lsblk -nrpo NAME,FSTYPE,PARTTYPE "$disk" | awk 'NR>1')
+done < <(lsblk -dnrpo NAME,TYPE | awk '$2=="disk" { print $1 }')
+
+while IFS=: read -r part _ name _; do
+    [[ -n $part ]] && linux+=("$part ($name)")
+done < <(os-prober 2>/dev/null | grep -i ':linux$')
+
+best_shrink=0 best_shrink_part=""
+for s in "${shrink[@]}"; do
+    p=${s%%:*} b=${s#*:}
+    (( b > best_shrink )) && { best_shrink=$b; best_shrink_part=$p; }
+done
+min=$(( MIN_GIB * 1073741824 ))
+
+echo "KRYON LINUX – DUAL BOOT CHECK"
+echo "============================="
+echo "Boot mode: $boot_mode"
+[[ $boot_mode == BIOS ]] && echo "  ! Boot the stick in UEFI mode if your other system uses UEFI (Windows 11 and macOS always do)."
+echo
+echo "Found systems"
+echo "  Windows : ${windows[*]:-none}"
+echo "  macOS   : ${macos[*]:-none}${opencore:+  · OpenCore on ${opencore[*]}}"
+echo "  Linux   : ${linux[*]:-none}"
+echo
+echo "Space"
+echo "  Largest free (unallocated) space : $(gib "$best_free") GiB${best_free_disk:+ on $best_free_disk}"
+[[ -n $best_shrink_part ]] && echo "  Windows can be shrunk by up to   : $(gib "$best_shrink") GiB ($best_shrink_part)"
+echo "  Kryon needs at least             : $MIN_GIB GiB"
+echo
+echo "Result"
+ok=false
+
+if (( ${#windows[@]} )); then
+    if (( ${#bitlocker[@]} )); then
+        echo "  ✗ Windows + Kryon: BitLocker is on (${bitlocker[*]})."
+        echo "    In Windows: Settings → Privacy & security → Device encryption / BitLocker → turn off"
+        echo "    (or suspend it), then restart this check."
+    elif (( ${#hibernated[@]} )); then
+        echo "  ✗ Windows + Kryon: Windows is hibernated / Fast Startup is on (${hibernated[*]})."
+        echo "    In Windows: Control Panel → Power Options → Choose what the power buttons do →"
+        echo "    untick 'Turn on fast startup', then shut down Windows completely."
+    elif (( best_free >= min )); then
+        echo "  ✓ Windows + Kryon possible. In Calamares choose 'Manual partitioning' or"
+        echo "    'Replace a partition' and pick the free space on $best_free_disk."
+        ok=true
+    elif (( best_shrink >= min )); then
+        echo "  ✓ Windows + Kryon possible. In Calamares choose 'Install alongside',"
+        echo "    select $best_shrink_part and drag the slider to give Kryon space."
+        ok=true
+    else
+        echo "  ✗ Windows + Kryon: not enough space. Free at least $MIN_GIB GiB in Windows"
+        echo "    (Disk Management → Shrink Volume) and run this check again."
+    fi
+    echo "    Tip: Windows keeps the clock in local time. Run this once in an admin terminal in Windows:"
+    echo "    reg add HKLM\\SYSTEM\\CurrentControlSet\\Control\\TimeZoneInformation /v RealTimeIsUniversal /t REG_DWORD /d 1 /f"
+    echo
+fi
+
+if (( ${#macos[@]} || ${#opencore[@]} )); then
+    if (( best_free >= min )); then
+        echo "  ✓ macOS + Kryon possible. In Calamares choose 'Replace a partition' (or 'Manual')"
+        echo "    and select the free space on $best_free_disk. macOS (APFS) itself is never touched."
+        ok=true
+    else
+        echo "  ✗ macOS + Kryon: APFS cannot be shrunk from Linux."
+        echo "    In macOS: Disk Utility → select the disk → Partition → '+' → $MIN_GIB GB or more,"
+        echo "    format 'Free Space', apply. Then run this check again."
+    fi
+    if (( ${#opencore[@]} )); then
+        echo "    OpenCore found: GRUB gets a 'macOS (OpenCore)' entry, and Kryon also shows up in the"
+        echo "    OpenCore picker (if ScanPolicy allows Linux/EFI entries)."
+    fi
+    echo
+fi
+
+if (( ${#linux[@]} )) && ! $ok; then
+    if (( best_free >= min )); then
+        echo "  ✓ Other Linux + Kryon possible: use the free space with 'Replace a partition'."; ok=true
+    else
+        echo "  • Other Linux found: use 'Install alongside' or 'Manual partitioning' in Calamares."
+    fi
+    echo
+fi
+
+if (( ! ${#windows[@]} && ! ${#macos[@]} && ! ${#opencore[@]} && ! ${#linux[@]} )); then
+    echo "  • No other system found. Calamares 'Erase disk' installs Kryon on the whole disk."
+    echo
+fi
+
+for n in "${notes[@]}"; do echo "  Note: $n"; done
+echo "GRUB (Minecraft block theme) lists every system it finds, so you choose at each start."
+echo "Back up important files before changing partitions."

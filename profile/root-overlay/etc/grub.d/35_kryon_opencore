@@ -1,0 +1,40 @@
+#!/bin/sh
+# Kryon Linux: GRUB entries for macOS via OpenCore (Hackintosh) and a Windows
+# fallback, found on any EFI system partition. os-prober covers the rest.
+set -e
+[ -d /sys/firmware/efi ] || exit 0
+ESP_GUID=c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+lsblk -nrpo NAME,PARTTYPE,UUID | while read -r part ptype uuid; do
+    [ "$(echo "$ptype" | tr 'A-F' 'a-f')" = "$ESP_GUID" ] || continue
+    [ -n "$uuid" ] || continue
+    mnt=$(findmnt -no TARGET "$part" | head -n1)
+    tmp=""
+    if [ -z "$mnt" ]; then
+        tmp=$(mktemp -d); mount -o ro "$part" "$tmp" 2>/dev/null || { rmdir "$tmp"; continue; }; mnt=$tmp
+    fi
+    if [ -f "$mnt/EFI/OC/OpenCore.efi" ]; then
+        echo "Found OpenCore (macOS) on $part" >&2
+        cat <<ENTRY
+menuentry 'macOS (OpenCore)' --class macos --class os {
+    insmod part_gpt
+    insmod fat
+    insmod chain
+    search --no-floppy --fs-uuid --set=root $uuid
+    chainloader /EFI/OC/OpenCore.efi
+}
+ENTRY
+    fi
+    if [ -f "$mnt/EFI/Microsoft/Boot/bootmgfw.efi" ] && ! os-prober 2>/dev/null | grep -qi windows; then
+        echo "Found Windows Boot Manager on $part" >&2
+        cat <<ENTRY
+menuentry 'Windows Boot Manager' --class windows --class os {
+    insmod part_gpt
+    insmod fat
+    insmod chain
+    search --no-floppy --fs-uuid --set=root $uuid
+    chainloader /EFI/Microsoft/Boot/bootmgfw.efi
+}
+ENTRY
+    fi
+    if [ -n "$tmp" ]; then umount "$tmp"; rmdir "$tmp"; fi
+done

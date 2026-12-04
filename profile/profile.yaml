@@ -8,11 +8,8 @@ live-session:
   autologin: true
   use-xlibre: false
   services:
-    - dbus
-    - elogind
     - syslog-ng
     - kryon-firewall
-    - apparmor
     - NetworkManager
     - bluetoothd
     - power-profiles-daemon

@@ -83,7 +83,7 @@ games that allow Proton work normally.
 | Layer | What Kryon does |
 |-------|-----------------|
 | Firewall | Own runit service `kryon-firewall` loads an nftables ruleset: inbound traffic is dropped unless it answers your own connections. Outbound traffic is allowed. Rules: `/etc/kryon/firewall.nft` |
-| MAC | AppArmor enabled at boot (`lsm=…apparmor…`) plus the `apparmor` runit service |
+| MAC | AppArmor enabled at boot (`lsm=…apparmor…`); runit loads the profiles in its sysinit stage |
 | Kernel | `slab_nomerge`, `init_on_alloc=1`, `page_alloc.shuffle=1`, `randomize_kstack_offset=on`, `vsyscall=none` |
 | sysctl | `/etc/sysctl.d/90-kryon-hardening.conf`: restricted kernel pointers and dmesg, no unprivileged BPF, ptrace limited to child processes, protected links/FIFOs, no ICMP redirects or source routing, SYN cookies, IPv6 privacy addresses |
 | Modules | Rare network protocols and filesystems blocked (`/etc/modprobe.d/kryon-blacklist.conf`) |

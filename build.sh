@@ -58,8 +58,12 @@ sed "/^\[system\]/i [kryon]\nSigLevel = Optional TrustAll\nServer = file://$AUR_
 msg "Assembling the kryon profile"
 mkdir -p "$WORKSPACE"
 rm -rf "$PROFILES"
-cp -rL /usr/share/artools/iso-profiles "$PROFILES" 2>/dev/null ||
+# Keep symlinks as they are: the packaged profiles contain some dangling ones
+if [[ -d /usr/share/artools/iso-profiles/common ]]; then
+    cp -a /usr/share/artools/iso-profiles "$PROFILES"
+else
     git clone -q --depth 1 https://gitea.artixlinux.org/artix/iso-profiles.git "$PROFILES"
+fi
 COMMON="$PROFILES/common"
 mkdir -p "$PROFILE/root-overlay" "$PROFILE/live-overlay"
 cp "$REPO_DIR/profile/profile.yaml" "$PROFILE/profile.yaml"
@@ -135,6 +139,9 @@ cp "$RICE_SRC/firefox/policies.json" "$PROFILE/root-overlay/usr/lib/firefox/dist
 
 # ---------------------------------------------------------------------------
 msg "Building the ISO with buildiso (runit)"
+# rootfs has two kernels (linux + linux-zen); buildiso copies vmlinuz* and expects one.
+# The live medium boots the standard kernel, which matches the live initramfs.
+sed -i 's|cp "${work_dir}"/rootfs/boot/vmlinuz\* |cp "${work_dir}"/rootfs/boot/vmlinuz-linux |' /usr/bin/buildiso
 buildiso -p kryon -i runit
 
 mkdir -p "$OUT_DIR"

@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=Kryon (Hyprland)
+Name=Kryon Linux
 Comment=Hyprland with the Kryon arch-rice setup
 Exec=/usr/local/bin/kryon-session
 Type=Application

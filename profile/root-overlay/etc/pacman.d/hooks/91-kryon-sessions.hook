@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = hyprland*
+
+[Action]
+Description = Kryon Linux: Hyprland logins use the Kryon session
+When = PostTransaction
+Exec = /usr/local/bin/kryon-fix-sessions

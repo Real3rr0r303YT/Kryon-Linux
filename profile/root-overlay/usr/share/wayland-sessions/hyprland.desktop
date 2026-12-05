@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Kryon Linux
+Comment=Hyprland with the Kryon arch-rice setup
+Exec=/usr/local/bin/kryon-session
+TryExec=/usr/local/bin/kryon-session
+Type=Application
+DesktopNames=Hyprland
+Hidden=true
+NoDisplay=true

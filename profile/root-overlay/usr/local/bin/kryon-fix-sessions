@@ -1,0 +1,11 @@
+#!/bin/sh
+# Kryon Linux – every Hyprland login entry starts the Kryon session (arch-rice),
+# so SDDM can never pick the bare Hyprland session. Run by a pacman hook after
+# Hyprland updates, because the package brings its own hyprland*.desktop back.
+for f in /usr/share/wayland-sessions/hyprland*.desktop; do
+    [ -f "$f" ] || continue
+    sed -i -e 's|^Exec=.*|Exec=/usr/local/bin/kryon-session|' \
+           -e 's|^TryExec=.*|TryExec=/usr/local/bin/kryon-session|' \
+           -e 's|^Name=.*|Name=Kryon Linux|' "$f"
+    grep -q '^Hidden=' "$f" || printf 'Hidden=true\nNoDisplay=true\n' >> "$f"
+done

@@ -12,7 +12,9 @@ if [ ! -f "$STAMP" ] && [ -d "$RICE" ]; then
     for e in "${LINKS[@]}"; do
         src=${e%%|*} dst="$HOME/${e#*|}"
         [ "$src" = . ] && continue
-        [ -e "$dst" ] || [ -L "$dst" ] && continue
+        [ -L "$dst" ] && continue
+        # e.g. the default config bare Hyprland writes on its first start: keep it, but aside
+        [ -e "$dst" ] && mv "$dst" "$dst.kryon-backup-$(date +%s)"
         mkdir -p "$(dirname "$dst")"; ln -s "$RICE/$src" "$dst"
     done
     for e in "${GENERATED_LINKS[@]}"; do

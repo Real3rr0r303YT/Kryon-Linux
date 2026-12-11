@@ -116,6 +116,8 @@ rootfs:
     - ntfs-3g
     - ntfsprogs   # ntfsresize (split out of ntfs-3g)
     - os-prober
+    # Boot splash with the Kryon logo
+    - plymouth
     # Security
     - apparmor
     - nftables

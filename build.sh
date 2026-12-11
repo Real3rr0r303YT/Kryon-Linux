@@ -106,6 +106,10 @@ cp "$REPO_DIR/profile/calamares/branding/kryon/"{branding.desc,show.qml} "$BRAND
 magick -background none "$REPO_DIR/profile/calamares/branding/kryon/logo.svg" -resize 256x256 "$BRAND/logo.png" ||
     magick -size 256x256 xc:none -fill '#3b82f6' -draw 'circle 128,128 128,16' "$BRAND/logo.png"
 
+# Plymouth: Kryon logo (same artwork as the installer) as the boot splash
+magick -background none "$REPO_DIR/profile/calamares/branding/kryon/logo.svg" -resize 256x256 \
+    "$PROFILE/root-overlay/usr/share/plymouth/themes/kryon/logo.png"
+
 # ---------------------------------------------------------------------------
 msg "Adding arch-rice (from $RICE_SRC)"
 SKEL="$PROFILE/root-overlay/etc/skel"
@@ -168,6 +172,9 @@ sed -i 's|cp "${work_dir}"/rootfs/boot/vmlinuz\* |cp "${work_dir}"/rootfs/boot/v
 rm -rf "$WORKSPACE/kryon-grub"; cp -r "$REPO_DIR/profile/grub" "$WORKSPACE/kryon-grub"
 grep -q 'kryon-grub' /usr/share/artools/lib/iso/grub.sh ||
     sed -i "/cp \"\${livecfg}\"\/cfg\/\*.cfg \"\${grub}\"/a\    cp $WORKSPACE/kryon-grub/*.cfg \"\${grub}\"/" /usr/share/artools/lib/iso/grub.sh
+# Live initramfs: add the plymouth hook to the live mkinitcpio config inside the chroot
+grep -q 'kryon-plymouth' /usr/share/artools/lib/iso/initcpio.sh ||
+    sed -i '/artix-chroot "$mnt" mkinitcpio -k/i\    sed -i "/^HOOKS=/{/plymouth/!s/ udev / udev plymouth /}" "$mnt"/etc/"$mkinitcpio_conf" # kryon-plymouth' /usr/share/artools/lib/iso/initcpio.sh
 buildiso -p kryon -i openrc
 
 mkdir -p "$OUT_DIR"

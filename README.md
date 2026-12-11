@@ -112,8 +112,8 @@ User namespaces stay on so Flatpak and Steam keep working.
 Manage the firewall:
 
 ```sh
-sudo sv status kryon-firewall
-sudo sv restart kryon-firewall           # reload after editing /etc/kryon/firewall.nft
+sudo rc-service kryon-firewall status
+sudo rc-service kryon-firewall restart         # reload after editing /etc/kryon/firewall.nft
 sudo nft delete table inet kryon         # turn the firewall off until the next restart
 ```
 

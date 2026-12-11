@@ -173,6 +173,7 @@ buildiso -p kryon -i openrc
 mkdir -p "$OUT_DIR"
 iso=$(ls -t "$WORKSPACE"/iso/kryon/*.iso | head -n1)
 name="kryon-linux-openrc-$(date +%Y.%m.%d)-x86_64.iso"
-cp "$iso" "$OUT_DIR/$name"
+# dd in 1 MiB blocks: a plain cp of the 3 GB ISO to /mnt/c fails under WSL ("Cannot allocate memory")
+dd if="$iso" of="$OUT_DIR/$name" bs=1M status=none
 (cd "$OUT_DIR" && sha256sum "$name" > "$name.sha256")
 msg "Done: $OUT_DIR/$name"

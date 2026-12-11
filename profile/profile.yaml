@@ -1,5 +1,5 @@
 ---
-# Kryon Linux – Artix (runit) + Hyprland + Calamares
+# Kryon Linux – Artix (OpenRC) + Hyprland + Calamares
 # Merged by build.sh with the Artix "common" profile (base system, firmware, GRUB).
 
 live-session:
@@ -114,6 +114,7 @@ rootfs:
     - parted
     - exfatprogs
     - ntfs-3g
+    - ntfsprogs   # ntfsresize (split out of ntfs-3g)
     - os-prober
     # Security
     - apparmor
@@ -130,7 +131,16 @@ rootfs:
       - syslog-ng-runit
       - cronie-runit
       - clamav-runit
-    openrc: []
+    openrc:
+      - sddm-openrc
+      - networkmanager-openrc
+      - bluez-openrc
+      - power-profiles-daemon-openrc
+      - apparmor-openrc
+      - nftables-openrc
+      - syslog-ng-openrc
+      - cronie-openrc
+      - clamav-openrc
     dinit: []
     s6: []
 
@@ -145,3 +155,5 @@ livefs:
   packages-init:
     runit:
       - artix-live-runit
+    openrc:
+      - artix-live-openrc

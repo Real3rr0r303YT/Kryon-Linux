@@ -1,0 +1,6 @@
+#!/usr/bin/openrc-run
+# Kryon Linux – loads the nftables firewall ruleset
+description="Kryon nftables firewall"
+depend() { need localmount; before net; }
+start() { ebegin "Loading Kryon firewall"; nft -f /etc/kryon/firewall.nft; eend $?; }
+stop() { ebegin "Flushing Kryon firewall"; nft flush ruleset; eend $?; }

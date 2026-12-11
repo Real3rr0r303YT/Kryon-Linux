@@ -1,6 +1,6 @@
 #!/usr/sbin/nft -f
 # Kryon Linux firewall: drop unsolicited inbound traffic, allow all outbound.
-# Edit and apply with:  sudo sv restart kryon-firewall
+# Edit and apply with:  sudo rc-service kryon-firewall restart
 flush ruleset
 
 table inet kryon {

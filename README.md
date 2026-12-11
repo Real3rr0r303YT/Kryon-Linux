@@ -2,7 +2,7 @@
 
 # Kryon Linux
 
-**Arch-based · runit · Hyprland · Calamares**
+**Arch-based · OpenRC · Hyprland · Calamares**
 
 [![Website](https://img.shields.io/badge/website-kryon--linux-2563eb?style=for-the-badge)](https://real3rr0r303yt.github.io/Kryon-Linux/)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-support-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/3rr0r303YT)
@@ -11,7 +11,7 @@
 </div>
 
 Kryon Linux is an Arch-based distribution built on **Artix Linux**. It uses
-the **runit** init system instead of systemd and the **Hyprland** Wayland
+the **OpenRC** init system instead of systemd and the **Hyprland** Wayland
 compositor, and it installs with the **Calamares** graphical installer.
 
 The desktop is **arch-rice** ([`arch-rice/`](arch-rice/)), a Hyprland rice for Arch-based
@@ -24,7 +24,7 @@ The reference machine is an **AMD Ryzen 5 220 with Radeon 740M graphics**
 ## Features
 
 - **Arch packages, no systemd**: Artix repositories, `pacman`, rolling release
-- **runit** init: fast boot and simple services (`sv status`, `sv restart <name>`)
+- **OpenRC** init: simple services (`rc-status`, `rc-service <name> restart`)
 - **Hyprland** with arch-rice: dynamic colors, wallpaper picker (`Super + W`),
   theme switcher (`Super + Shift + T`), Waybar, rofi, mako, kitty, hyprlock and hypridle
 - **Calamares installer**: partitioning, users, encryption and GRUB through a graphical wizard.
@@ -99,13 +99,13 @@ games that allow Proton work normally.
 
 | Layer | What Kryon does |
 |-------|-----------------|
-| Firewall | Own runit service `kryon-firewall` loads an nftables ruleset: inbound traffic is dropped unless it answers your own connections. Outbound traffic is allowed. Rules: `/etc/kryon/firewall.nft` |
-| MAC | AppArmor enabled at boot (`lsm=…apparmor…`); runit loads the profiles in its sysinit stage |
+| Firewall | Own OpenRC service `kryon-firewall` loads an nftables ruleset: inbound traffic is dropped unless it answers your own connections. Outbound traffic is allowed. Rules: `/etc/kryon/firewall.nft` |
+| MAC | AppArmor enabled at boot (`lsm=…apparmor…`); OpenRC loads the profiles at boot |
 | Kernel | `slab_nomerge`, `init_on_alloc=1`, `page_alloc.shuffle=1`, `randomize_kstack_offset=on`, `vsyscall=none` |
 | sysctl | `/etc/sysctl.d/90-kryon-hardening.conf`: restricted kernel pointers and dmesg, no unprivileged BPF, ptrace limited to child processes, protected links/FIFOs, no ICMP redirects or source routing, SYN cookies, IPv6 privacy addresses |
 | Modules | Rare network protocols and filesystems blocked (`/etc/modprobe.d/kryon-blacklist.conf`) |
 | Privacy | Random Wi-Fi scan MAC, stable per-network MAC, IPv6 privacy extensions |
-| Logging | `syslog-ng` runs as a runit service, core dumps are disabled |
+| Logging | `syslog-ng` runs as an OpenRC service, core dumps are disabled |
 
 User namespaces stay on so Flatpak and Steam keep working.
 
@@ -131,7 +131,7 @@ seconds later. You can also start it from a terminal with `sudo -E calamares`.
 
 The build needs an x86_64 **Artix Linux** environment with root rights,
 about **20 GB** of free disk space and an internet connection. The result is
-`out/kryon-linux-runit-YYYY.MM.DD-x86_64.iso` with a `.sha256` file next to it.
+`out/kryon-linux-openrc-YYYY.MM.DD-x86_64.iso` with a `.sha256` file next to it.
 
 ### On Windows (WSL 2)
 
@@ -168,7 +168,7 @@ What `build.sh` does:
 4. Copies [`arch-rice/`](arch-rice/) into `/etc/skel/.local/share/arch-rice`.
    The SDDM themes go to `/usr/share/sddm/themes`.
 5. Installs the Minecraft block GRUB theme with the KRYON title (also used for the live menu).
-6. Runs `buildiso -p kryon -i runit`.
+6. Runs `buildiso -p kryon -i openrc`.
 
 | Variable  | Default | Meaning                 |
 |-----------|---------|-------------------------|
@@ -178,7 +178,7 @@ What `build.sh` does:
 
 - **Windows:** [Rufus](https://rufus.ie) (pick *DD image* mode when asked) or
   [balenaEtcher](https://etcher.balena.io)
-- **Linux:** `sudo dd if=out/kryon-linux-runit-*.iso of=/dev/sdX bs=4M status=progress oflag=sync`
+- **Linux:** `sudo dd if=out/kryon-linux-openrc-*.iso of=/dev/sdX bs=4M status=progress oflag=sync`
   (replace `/dev/sdX` with the stick; it is erased completely)
 
 Turn off **Secure Boot** in the firmware settings before you boot the stick.
@@ -187,7 +187,9 @@ Turn off **Secure Boot** in the firmware settings before you boot the stick.
 
 - Log in with the **Kryon (Hyprland)** session. The first login sets up the
   rice: config links, wallpapers in `~/Pictures/wallpapers` and pywal colors.
-- Services: `sudo sv status /run/runit/service/*` · enable one: `sudo ln -s /etc/runit/sv/<name> /run/runit/service/`
+- Services: `rc-status` · enable one: `sudo rc-update add <name> default`
+- Ventoy: pick **Kryon Linux (in den RAM laden, für Ventoy)** in the boot menu; it copies the system to RAM, so stick read errors can't break the session
+- Shrink Windows for a second OS: `sudo kryon-shrink-windows 150` (dry run first, asks before changing anything)
 - The first login asks whether to install the apps (Steam, Spotify, Minecraft …).
   Run it again at any time: `kryon-apps`.
 - Updates: `paru` (system + AUR), or `Super + D` → *System aktualisieren*
@@ -204,7 +206,7 @@ aur/packages.txt               AUR packages built into the local [kryon] repo
 profile/
   profile.yaml                 Packages and live services (artools format)
   root-overlay/                Files for the installed and the live system
-    etc/runit/sv/kryon-firewall    own runit firewall service
+    etc/init.d/kryon-firewall      own OpenRC firewall service
     etc/kryon/firewall.nft         firewall rules
     etc/sysctl.d/, etc/modprobe.d/ hardening
     usr/local/bin/kryon-session    Hyprland session + first-login rice setup

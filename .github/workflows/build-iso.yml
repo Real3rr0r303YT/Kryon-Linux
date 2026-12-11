@@ -1,0 +1,44 @@
+name: Build ISO
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  iso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space for the build
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/local/share/boost
+          sudo docker image prune -af
+          df -h /
+      - name: Build in Artix (privileged container for buildiso)
+        run: |
+          sudo docker run --rm --privileged -v "$PWD:/src" -w /src artixlinux/artixlinux:base \
+            bash -c 'pacman -Sy --noconfirm --needed archlinux-keyring artix-keyring && bash build.sh'
+      - name: Split for GitHub's 2 GiB asset limit
+        run: |
+          cd out
+          iso=$(ls kryon-linux-*.iso | head -n1)
+          sudo chown "$USER" -R .
+          cp "$iso" kryon-linux-x86_64.iso
+          sha256sum kryon-linux-x86_64.iso > kryon-linux-x86_64.iso.sha256
+          split -b 1900M --numeric-suffixes=1 -a 1 kryon-linux-x86_64.iso kryon-linux-x86_64.iso.part
+          rm kryon-linux-x86_64.iso
+          ls -la
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          [[ $GITHUB_REF == refs/tags/* ]] || tag="v$(date +%Y.%m.%d)"
+          notes="Kryon Linux (OpenRC). Join the parts: cat kryon-linux-x86_64.iso.part* > kryon-linux-x86_64.iso (Windows: copy /b kryon-linux-x86_64.iso.part1+kryon-linux-x86_64.iso.part2 kryon-linux-x86_64.iso), then check the .sha256."
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Kryon Linux ${tag#v}" --notes "$notes"
+          gh release upload "$tag" out/kryon-linux-x86_64.iso.part* out/kryon-linux-x86_64.iso.sha256 --clobber

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kryon Linux ISO build: Artix (runit) + Hyprland (arch-rice) + Calamares.
+# Kryon Linux ISO build: Artix (OpenRC) + Hyprland (arch-rice) + Calamares.
 # Run as root inside an x86_64 Artix Linux system (bare metal, VM or WSL 2).
 set -euo pipefail
 
@@ -79,7 +79,7 @@ rm -rf "$KRYON_SRC"; mkdir -p "$KRYON_SRC"
 cp -r "$REPO_DIR/profile/root-overlay" "$REPO_DIR/profile/live-overlay" "$KRYON_SRC/"
 find "$KRYON_SRC" -type d -exec chmod 755 {} +
 find "$KRYON_SRC" -type f -exec chmod 644 {} +
-chmod 755 "$KRYON_SRC"/root-overlay/usr/local/bin/* "$KRYON_SRC"/root-overlay/etc/runit/sv/*/run "$KRYON_SRC"/root-overlay/etc/grub.d/*
+chmod 755 "$KRYON_SRC"/root-overlay/usr/local/bin/* "$KRYON_SRC"/root-overlay/etc/init.d/* "$KRYON_SRC"/root-overlay/etc/grub.d/*
 chmod 750 "$KRYON_SRC"/live-overlay/etc/sudoers.d
 chmod 440 "$KRYON_SRC"/live-overlay/etc/sudoers.d/*
 
@@ -151,13 +151,16 @@ cp /usr/share/grub/unicode.pf2 "$THEMES/kryon-blocks/unifont.pf2"
 # Taller menu so the live boot entries and dual boot entries are visible
 sed -i -e "/+ boot_menu/,/}/{s/top = 32%/top = 30%/;s/height = 42%/height = 52%/}" -e "/__timeout__/,/}/s/top = 78%/top = 86%/" "$THEMES/kryon-blocks/theme.txt"
 cp -r "$THEMES/kryon-blocks/." "$THEMES/artix/"
+# artix-grub-live in the live system ships its own artix theme: overwrite it there too
+mkdir -p "$PROFILE/live-overlay/usr/share/grub/themes"
+cp -r "$THEMES/." "$PROFILE/live-overlay/usr/share/grub/themes/"
 
 # Firefox policies from the rice, system-wide
 mkdir -p "$PROFILE/root-overlay/usr/lib/firefox/distribution"
 cp "$RICE_SRC/firefox/policies.json" "$PROFILE/root-overlay/usr/lib/firefox/distribution/" 2>/dev/null || true
 
 # ---------------------------------------------------------------------------
-msg "Building the ISO with buildiso (runit)"
+msg "Building the ISO with buildiso (OpenRC)"
 # rootfs has two kernels (linux + linux-zen); buildiso copies vmlinuz* and expects one.
 # The live medium boots the standard kernel, which matches the live initramfs.
 sed -i 's|cp "${work_dir}"/rootfs/boot/vmlinuz\* |cp "${work_dir}"/rootfs/boot/vmlinuz-linux |' /usr/bin/buildiso
@@ -165,11 +168,11 @@ sed -i 's|cp "${work_dir}"/rootfs/boot/vmlinuz\* |cp "${work_dir}"/rootfs/boot/v
 rm -rf "$WORKSPACE/kryon-grub"; cp -r "$REPO_DIR/profile/grub" "$WORKSPACE/kryon-grub"
 grep -q 'kryon-grub' /usr/share/artools/lib/iso/grub.sh ||
     sed -i "/cp \"\${livecfg}\"\/cfg\/\*.cfg \"\${grub}\"/a\    cp $WORKSPACE/kryon-grub/*.cfg \"\${grub}\"/" /usr/share/artools/lib/iso/grub.sh
-buildiso -p kryon -i runit
+buildiso -p kryon -i openrc
 
 mkdir -p "$OUT_DIR"
 iso=$(ls -t "$WORKSPACE"/iso/kryon/*.iso | head -n1)
-name="kryon-linux-runit-$(date +%Y.%m.%d)-x86_64.iso"
+name="kryon-linux-openrc-$(date +%Y.%m.%d)-x86_64.iso"
 cp "$iso" "$OUT_DIR/$name"
 (cd "$OUT_DIR" && sha256sum "$name" > "$name.sha256")
 msg "Done: $OUT_DIR/$name"

@@ -1,8 +1,7 @@
 name: Build ISO
 
+# Builds normally run locally (build-windows.ps1); start this one by hand when needed
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
 
 permissions:

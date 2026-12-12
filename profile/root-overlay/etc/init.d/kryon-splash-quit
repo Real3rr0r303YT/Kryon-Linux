@@ -1,0 +1,14 @@
+#!/usr/bin/openrc-run
+# Artix has no OpenRC hook that ends plymouth, so the splash would stay over SDDM
+description="Hand the screen from the boot splash to the login screen"
+
+depend() {
+    after localmount
+    before sddm xdm display-manager
+}
+
+start() {
+    ebegin "Ending boot splash"
+    plymouth quit --retain-splash 2>/dev/null
+    eend 0
+}

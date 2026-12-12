@@ -9,6 +9,7 @@ depend() {
 
 start() {
     ebegin "Ending boot splash"
-    plymouth quit --retain-splash 2>/dev/null
+    # plymouth quit can block forever (reproduced in QEMU), which keeps SDDM from starting: black screen
+    timeout 5 plymouth quit 2>/dev/null || pkill -9 plymouthd 2>/dev/null
     eend 0
 }

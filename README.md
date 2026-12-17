@@ -230,3 +230,9 @@ If you like Kryon Linux, you can support its development:
 Kryon Linux is licensed under the [GNU General Public License v3.0](LICENSE).
 Artix Linux, artools, Calamares, Hyprland and all packaged software keep their
 own licenses.
+
+## License
+
+Copyright (C) 2026 Real3rr0r303YT
+
+Licensed under the GNU General Public License v3.0 (GPLv3). See [LICENSE](LICENSE).
